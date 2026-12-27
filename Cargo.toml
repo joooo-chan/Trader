@@ -17,7 +17,7 @@ tokio = { version = "1", features = ["full"] }
 rust_decimal = { version = "1", features = ["serde-str", "macros"] }
 tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
 futures-util = "0.3"
-reqwest = { version = "0.12", default-features = false, features = ["native-tls", "json", "gzip", "brotli"] }
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json", "gzip", "brotli"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 feed-rs = "2"
 axum = "0.8"
