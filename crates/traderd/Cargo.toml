@@ -1,0 +1,29 @@
+[package]
+name = "traderd"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "traderd"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+futures-util.workspace = true
+reqwest.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+clap.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+# rustls: после подключения SDK/alloy в билде два крипто-провайдера
+# (ring + aws-lc-rs) → без явного выбора WS паникует при TLS-handshake.
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+trader-core = { path = "../trader-core" }
+trader-store = { path = "../trader-store" }
+trader-ingest = { path = "../trader-ingest" }
+trader-market = { path = "../trader-market" }
+trader-paper = { path = "../trader-paper" }
+trader-sentiment = { path = "../trader-sentiment" }
+trader-web = { path = "../trader-web" }
+trader-exec = { path = "../trader-exec" }

@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRADER — реальный счёт</title>
+<script src="/static/three.js"></script>
+<style>
+  :root {
+    --bg:#0a0d12; --panel:#10151d; --panel2:#0d1119; --line:#1b2432; --line2:#232f42;
+    --text:#d7e0ea; --dim:#8b98ab; --dimmer:#55637a;
+    --green:#2fbf71; --red:#ef4b54; --amber:#e8a33d; --blue:#5b9bd5;
+    --mono:ui-monospace,'Cascadia Code','JetBrains Mono',Consolas,monospace;
+    --sans:-apple-system,'Segoe UI',Inter,Roboto,sans-serif;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:13px/1.5 var(--sans); }
+  ::selection { background:#24405e; }
+  button { font-family:inherit; cursor:pointer; }
+  a { color:var(--text); text-decoration:none; }
+  a:hover { color:#fff; }
+  ::-webkit-scrollbar { width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb { background:#232f42; border-radius:4px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+
+  /* ---------- шапка ---------- */
+  header { position:sticky; top:0; z-index:50; display:flex; align-items:center; gap:14px;
+    padding:0 22px; height:54px; background:rgba(10,13,18,.92); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line); }
+  .logo { font:700 17px var(--mono); letter-spacing:2px; }
+  .logo b { color:var(--green); }
+  .badge { font:10px var(--mono); color:var(--dim); border:1px solid var(--line2);
+    padding:3px 9px; border-radius:5px; letter-spacing:.4px; }
+  .dot { width:7px; height:7px; border-radius:50%; background:var(--green);
+    box-shadow:0 0 8px #2fbf7166; }
+  .dot.dead { background:var(--red); box-shadow:0 0 8px #ef4b5466; }
+  .right { margin-left:auto; display:flex; gap:8px; align-items:center;
+    font:11px var(--mono); color:var(--dimmer); }
+  .hbtn { background:var(--panel); border:1px solid var(--line2); color:var(--dim);
+    padding:5px 11px; border-radius:6px; font:10px var(--mono); transition:all .15s; }
+  .hbtn:hover { border-color:var(--dim); color:var(--text); }
+  .hbtn.on { color:var(--green); border-color:#2fbf7144; }
+  .hbtn.off { color:var(--red); border-color:#ef4b5444; }
+  .mbtn { background:none; border:1px solid var(--line2); color:var(--dim);
+    padding:1px 6px; border-radius:4px; font:9px var(--mono); margin-left:6px;
+    cursor:pointer; transition:all .15s; }
+  .mbtn:hover { border-color:var(--dim); color:var(--text); }
+  .tabs { display:flex; gap:4px; margin-left:14px; }
+  .tab { background:none; border:none; color:var(--dimmer); font:11px var(--sans);
+    padding:6px 12px; border-radius:6px; }
+  .tab:hover { color:var(--text); }
+  .tab.active { background:#ffffff0a; color:var(--text); }
+  .tab .adot { display:inline-block; width:6px; height:6px; border-radius:50%;
+    margin-left:4px; vertical-align:middle; }
+  .adot.error { background:var(--red); box-shadow:0 0 6px #ef4b5488; }
+  .adot.warn { background:var(--amber); }
+  .adot.ok { background:var(--green); }
+  /* мониторинг */
+  .alert-row { display:flex; gap:10px; align-items:baseline; padding:9px 16px;
+    border-bottom:1px solid #141b26; font-size:12px; }
+  .alert-row.error { border-left:3px solid var(--red); }
+  .alert-row.warn { border-left:3px solid var(--amber); }
+  .alert-row.info { border-left:3px solid var(--blue); }
+  .alert-row .sev { font:9px var(--mono); text-transform:uppercase; letter-spacing:1px; }
+  .alert-row.error .sev { color:var(--red); }
+  .alert-row.warn .sev { color:var(--amber); }
+  .alert-row.info .sev { color:var(--blue); }
+  .ev { font:10px var(--mono); padding:5px 16px; border-bottom:1px solid #10161f;
+    display:flex; gap:10px; align-items:baseline; }
+  .ev .t { color:var(--dimmer); flex-shrink:0; }
+  .ev .c { color:var(--dim); flex-shrink:0; min-width:90px; }
+  .ev .m { color:var(--dim); overflow-wrap:anywhere; }
+  .ev.error .m { color:var(--red); } .ev.warn .m { color:var(--amber); }
+  .evselect { background:var(--panel2); color:var(--dim); border:1px solid var(--line2);
+    font:10px var(--mono); padding:3px 6px; border-radius:5px; }
+
+  main { max-width:1560px; margin:0 auto; padding:18px 22px 40px; }
+
+  /* ---------- метрики ---------- */
+  .cards { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    padding:13px 16px 11px; }
+  .card .k { font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--dimmer); }
+  .card .v { font:600 26px/1.25 var(--mono); margin-top:3px; font-variant-numeric:tabular-nums; }
+  .card .sub { font-size:10px; color:var(--dimmer); margin-top:2px; }
+  .fg-extreme { color:var(--red); } .fg-fear { color:var(--amber); }
+  .fg-greed { color:var(--green); } .fg-neutral { color:var(--dim); }
+
+  /* ---------- панели ---------- */
+  .grid2 { display:grid; grid-template-columns:1.15fr 1fr; gap:12px; margin-bottom:12px; }
+  .grid2eq { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    margin-bottom:12px; overflow:hidden; }
+  .phead { display:flex; align-items:center; gap:8px; padding:10px 16px;
+    border-bottom:1px solid var(--line); user-select:none; }
+  .phead h2 { font:600 11px var(--sans); letter-spacing:1.1px; text-transform:uppercase;
+    color:var(--dim); margin:0; }
+  .phead .meta { font:10px var(--mono); color:var(--dimmer); margin-left:auto; }
+  .chev { background:none; border:none; color:var(--dimmer); font-size:12px;
+    padding:2px 4px; border-radius:4px; transition:transform .15s; }
+  .chev:hover { color:var(--text); background:#ffffff08; }
+  .panel.closed .chev { transform:rotate(-90deg); }
+  .panel.closed .pbody { display:none; }
+  .pbody { padding:14px 16px; }
+  .pbody.flush { padding:0; }
+  #openPos { overflow-x:auto; }
+  #openPos table.t { font-size:10px; }
+  #openPos table.t td, #openPos table.t th { padding:6px 6px; }
+
+  /* ---------- баланс ---------- */
+  .eq-num { font:600 34px/1.1 var(--mono); font-variant-numeric:tabular-nums; }
+  .eq-pnl { font:12px var(--mono); margin:4px 0 10px; }
+  canvas#eqChart { width:100%; height:170px; display:block; border-radius:6px; }
+  .eq-ind { font:10px var(--mono); color:var(--dimmer); margin-top:8px; }
+  .eq-legend { display:flex; gap:16px; font:10px var(--mono); color:var(--dimmer);
+    margin-bottom:6px; }
+  .sw { display:inline-block; width:14px; height:2px; vertical-align:middle;
+    margin-right:5px; background:var(--green); }
+  .sw.bnh { background:var(--dimmer); }
+
+  /* ---------- таблицы ---------- */
+  table.t { width:100%; border-collapse:collapse; font:11px var(--mono); }
+  table.t th { text-align:left; font:10px var(--sans); text-transform:uppercase;
+    letter-spacing:.6px; color:var(--dimmer); padding:7px 10px; border-bottom:1px solid var(--line); }
+  table.t td { padding:7px 10px; border-bottom:1px solid #141b26; white-space:nowrap;
+    font-variant-numeric:tabular-nums; }
+  table.t tr:last-child td { border-bottom:none; }
+  table.t tbody tr:hover { background:#ffffff04; }
+  .long { color:var(--green); } .short { color:var(--red); }
+  .pos { color:var(--green); } .neg { color:var(--red); }
+  .dim { color:var(--dim); } .dimmer { color:var(--dimmer); }
+  .sumline { padding:10px 16px; font:11px var(--mono); color:var(--dim);
+    border-top:1px solid var(--line); background:var(--panel2); }
+
+  /* ---------- решения ---------- */
+  .intent { padding:9px 16px; border-bottom:1px solid #141b26; display:flex; gap:10px;
+    align-items:baseline; }
+  .intent:last-child { border-bottom:none; }
+  .intent .mark { font:12px var(--mono); flex-shrink:0; }
+  .intent .body { min-width:0; }
+  .intent .rsn { font-size:11px; color:var(--dim); overflow-wrap:anywhere; }
+  .vtag { font:9px var(--mono); padding:2px 6px; border-radius:4px; letter-spacing:.3px; }
+  .v-approved { color:var(--green); background:#2fbf7114; }
+  .v-vetoed { color:var(--amber); background:#e8a33d12; }
+  .v-halt { color:var(--red); background:#ef4b5414; }
+  .itime { font:10px var(--mono); color:var(--dimmer); flex-shrink:0; margin-left:auto; }
+  .more { display:block; width:100%; background:var(--panel2); border:none;
+    border-top:1px solid var(--line); color:var(--dim); font:11px var(--sans);
+    padding:8px; }
+  .more:hover { color:var(--text); }
+
+  /* ---------- лента ---------- */
+  .filters { display:flex; gap:6px; padding:10px 16px; border-bottom:1px solid var(--line);
+    flex-wrap:wrap; }
+  .fbtn { background:none; border:1px solid var(--line2); color:var(--dim);
+    font:10px var(--sans); padding:4px 12px; border-radius:20px; transition:all .15s; }
+  .fbtn:hover { color:var(--text); border-color:var(--dim); }
+  .fbtn.active { background:#5b9bd51a; color:var(--blue); border-color:#5b9bd555; }
+  .item { padding:10px 16px; border-bottom:1px solid #141b26; }
+  .item:hover { background:#ffffff03; }
+  .item .top { display:flex; align-items:center; gap:8px; margin-bottom:3px;
+    font:10px var(--mono); color:var(--dimmer); flex-wrap:wrap; }
+  .chip { font-size:9px; padding:1px 7px; border-radius:10px; border:1px solid var(--line2); }
+  .chip.signal { color:var(--amber); border-color:#e8a33d44; }
+  .chip.macro { color:var(--blue); border-color:#5b9bd544; }
+  .chip.noise { color:var(--dimmer); }
+  .chip.press_release { color:var(--dim); }
+  .dir { font-weight:600; } .dir.long { color:var(--green); } .dir.short { color:var(--red); }
+  .dir.neutral { color:var(--dimmer); }
+  .item a { font-size:12px; line-height:1.45; display:block; }
+  .item .summary { font-size:11px; color:var(--dim); margin-top:3px; }
+  .item .why { font-size:10px; color:var(--dimmer); margin-top:4px; font-style:italic;
+    overflow-wrap:anywhere; }
+
+  /* ---------- сайдбар ---------- */
+  .bar-row { display:flex; align-items:center; gap:8px; margin:5px 0; font-size:11px; }
+  .bar-row .lbl { width:88px; color:var(--dim); flex-shrink:0; }
+  .bar { flex:1; height:5px; background:#1a2230; border-radius:3px; overflow:hidden; }
+  .fill { display:block; height:100%; border-radius:3px; }
+  .n { font:10px var(--mono); color:var(--dimmer); width:34px; text-align:right; }
+  .src-row { display:flex; justify-content:space-between; padding:4px 0;
+    font:11px var(--mono); }
+  .src-row .nm { color:var(--dim); }
+  .ok { color:var(--green); } .stale { color:var(--dimmer); }
+  .empty { color:var(--dimmer); padding:22px; text-align:center; font-size:12px; }
+  .err { color:var(--red); padding:18px; font:11px var(--mono); }
+
+  @media (max-width:1100px) {
+    .cards { grid-template-columns:repeat(2,1fr); }
+    .grid2, .grid2eq { grid-template-columns:1fr; }
+  }
+
+  /* ---------- рыночные чипы + бегущая строка новостей ----------
+     (паттерн позаимствован у Market Monitor: tape с бесшовным циклом,
+     чипы .idx с моноширинными цифрами) */
+  .mktbar { position:sticky; top:54px; z-index:49; display:flex; gap:8px;
+    padding:6px 22px; background:rgba(13,17,25,.94); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line); overflow-x:auto; }
+  .idx { display:flex; align-items:baseline; gap:7px; padding:3px 11px;
+    border:1px solid var(--line2); border-radius:6px; white-space:nowrap; }
+  .idx .nm { font:10px var(--mono); letter-spacing:.08em; color:var(--dim); }
+  .idx .pv { font:600 13px var(--mono); }
+  .idx .pc { font:10.5px var(--mono); }
+  .idx .fu { font:9px var(--mono); color:var(--dimmer); }
+  .tape-shell { position:sticky; top:88px; z-index:49; display:flex;
+    border-bottom:1px solid var(--line); background:rgba(13,17,25,.94);
+    backdrop-filter:blur(10px); }
+  .tape { flex:1; min-width:0; height:30px; overflow:hidden; position:relative;
+    display:flex; align-items:center; }
+  .tape:before, .tape:after { content:""; position:absolute; top:0; bottom:0;
+    width:56px; z-index:2; pointer-events:none; }
+  .tape:before { left:0; background:linear-gradient(90deg, var(--panel2), transparent); }
+  .tape:after { right:0; background:linear-gradient(-90deg, var(--panel2), transparent); }
+  .tape .lane { display:flex; gap:34px; white-space:nowrap; align-items:center;
+    animation:lane 90s linear infinite; font:11px var(--mono); color:var(--dim); }
+  .tape:hover .lane, .tape.is-paused .lane { animation-play-state:paused; }
+  .tape.is-paused { overflow-x:auto; }
+  @keyframes lane { to { transform:translateX(-50%); } }
+  .ti { display:inline-flex; align-items:center; gap:6px; }
+  .ti .d { width:6px; height:6px; border-radius:50%; flex:none; }
+  .ti .d.long { background:var(--green); }
+  .ti .d.short { background:var(--red); }
+  .ti .d.neu { background:var(--dimmer); }
+  .ti .src { color:var(--dimmer); font-size:9px; }
+  .tape-ctl { flex:none; border:0; border-left:1px solid var(--line);
+    padding:0 12px; background:var(--panel); color:var(--dim); font:11px var(--mono); }
+  .tape-ctl:hover { color:var(--text); }
+  /* монетки тренда — WebGL (three.js), DOM/CSS не используется */
+  /* меню выбора режима торговли */
+  .mode-menu { position:fixed; z-index:60; background:var(--panel);
+    border:1px solid var(--line2); border-radius:8px; padding:6px;
+    display:flex; flex-direction:column; gap:2px; min-width:190px;
+    box-shadow:0 8px 24px #000a; }
+  .mode-menu button { background:none; border:none; color:var(--dim);
+    text-align:left; padding:7px 12px; border-radius:5px; font:12px var(--sans); }
+  .mode-menu button:hover { background:#ffffff0a; color:var(--text); }
+  .mode-menu button.on { color:var(--green); }
+  .mode-menu .hint { font:9px var(--mono); color:var(--dimmer); padding:4px 12px 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">TR<b>A</b>DER</div>
+  <span class="badge" id="venueBadge">—</span>
+  <span class="badge" id="realAddr" title="Адрес аккаунта (из secrets.toml)">—</span>
+  <span class="dot" id="livedot"></span>
+  <nav class="tabs">
+    <button class="tab active" id="tabTerminal">Терминал</button>
+    <button class="tab" id="tabMonitor">Мониторинг<span class="adot ok" id="alertDot"></span></button>
+  </nav>
+  <div class="right">
+    <a class="hbtn" id="otherLink" href="#" title="Другой аккаунт HL — тот же дизайн">…</a>
+    <button class="hbtn" id="haltBtn" title="Kill-switch: запрет новых входов. Открытые позиции продолжают вестись.">ТОРГОВЛЯ …</button>
+    <button class="hbtn" id="llmBtn">LLM …</button>
+    <span id="clock"></span>
+  </div>
+</header>
+
+<div class="mktbar" id="mktBar"></div>
+<div class="tape-shell">
+  <div class="tape" id="newsTape"><div class="lane" id="tapeLane"></div></div>
+  <button class="tape-ctl" id="tapeBtn" title="Пауза бегущей строки">⏸</button>
+</div>
+
+<main>
+  <div id="viewTerminal">
+  <div class="cards">
+    <div class="card"><div class="k">Новостей в базе</div><div class="v" id="cNews">—</div><div class="sub" id="cNewsSub"></div></div>
+    <div class="card"><div class="k">Сигналов</div><div class="v" id="cSignals" style="color:var(--amber)">—</div><div class="sub">торгуемые (long/short)</div></div>
+    <div class="card"><div class="k">Fear &amp; Greed</div><div class="v" id="cFng">—</div><div class="sub" id="cFngSub"></div></div>
+    <div class="card"><div class="k">LLM латентность</div><div class="v" id="cLat">—</div><div class="sub">средняя, мс/новость</div></div>
+    <div class="card"><div class="k">Сбои / очередь LLM</div><div class="v" id="cFail">—</div><div class="sub" id="cQueue">в очереди: —</div></div>
+  </div>
+
+  <div class="panel" data-p="brief" style="margin-bottom:14px">
+    <div class="phead"><h2>AI-бриф рынка</h2>
+      <span class="meta" id="briefTs"></span>
+      <button class="hbtn" id="briefBtn" title="Перегенерировать бриф (локальная LLM, ~30с)" style="margin-left:auto">обновить</button>
+      <button class="chev">▾</button></div>
+    <div class="pbody" id="briefBody" style="white-space:pre-wrap;color:var(--dim);font-size:12.5px">загрузка…</div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel" data-p="balance">
+      <div class="phead"><h2>Реальный счёт · mainnet</h2>
+        <span class="meta" id="eqStart"></span>
+        <span class="meta" id="modeBadge" style="margin-left:8px"></span>
+        <a class="hbtn" href="https://app.hyperliquid.xyz" target="_blank" title="Пополнение/вывод — вручную на сайте биржи" style="margin-left:auto">Пополнить ↗</a>
+        <button class="chev">▾</button></div>
+      <div class="pbody">
+        <div class="eq-num" id="eqNow">—</div>
+        <div class="eq-pnl" id="eqPnl"></div>
+        <div class="eq-legend">
+          <span><span class="sw"></span>реальный эквити (mainnet)</span>
+          <span style="margin-left:auto">зум: колесо · drag · 2×клик — сброс</span>
+        </div>
+        <div style="position:relative">
+        <canvas id="eqChart"></canvas>
+        <div id="eqTip" style="display:none;position:absolute;pointer-events:none;z-index:10;
+          background:#0d1119f0;border:1px solid var(--line2);border-radius:6px;
+          padding:7px 10px;font:10px var(--mono);color:var(--dim);white-space:nowrap"></div>
+        </div>
+        <div class="eq-ind" id="eqInd"></div>
+        <div class="eq-ind" id="testnetLine" title="Движок торгует testnet напрямую (ADR-0008): фиат не участвует, площадка — HL testnet"></div>
+        <div class="eq-ind" id="rampLine"></div>
+      </div>
+    </div>
+
+    <div class="panel" data-p="portfolio">
+      <div class="phead"><h2>Портфель позиций</h2><span class="meta" id="posCount"></span>
+        <button class="chev">▾</button></div>
+      <div class="pbody flush">
+        <div id="openPos"><div class="empty">нет открытых позиций</div></div>
+        <div class="sumline" id="posSummary" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" data-p="price">
+    <div class="phead"><h2>Цена</h2>
+      <span class="meta" style="margin-left:0;display:flex;gap:4px" id="coinTabs">
+        <button class="fbtn active" data-c="BTC">BTC</button>
+        <button class="fbtn" data-c="ETH">ETH</button>
+        <button class="fbtn" data-c="SOL">SOL</button>
+      </span>
+      <span class="meta">Hyperliquid · EMA50/200</span>
+      <span class="meta" id="priceUpd"></span>
+      <span class="meta" style="margin-left:0;display:flex;gap:3px" id="tfTabs">
+        <button class="fbtn" data-t="5m">5m</button>
+        <button class="fbtn" data-t="15m">15m</button>
+        <button class="fbtn active" data-t="1h">1h</button>
+        <button class="fbtn" data-t="4h">4h</button>
+        <button class="fbtn" data-t="1d">1d</button>
+        <button class="fbtn" data-t="1w">1w</button>
+      </span>
+      <button class="chev">▾</button></div>
+    <div class="pbody flush">
+      <div id="priceChart" style="height:300px"></div>
+    </div>
+  </div>
+
+  <div class="grid2eq">
+    <div class="panel" data-p="trades">
+      <div class="phead"><h2>Сделки</h2><span class="meta" id="tradeStatsShort"></span>
+        <button class="chev">▾</button></div>
+      <div class="pbody flush">
+        <div class="sumline" id="tradeStats" style="display:none;border-top:none;border-bottom:1px solid var(--line)"></div>
+        <div id="tradesBox"><div class="empty">сделок пока нет — статистика появится после первых закрытий</div></div>
+      </div>
+    </div>
+
+    <div class="panel" data-p="intents">
+      <div class="phead"><h2>Решения</h2><span class="meta">входы и veto</span>
+        <button class="chev">▾</button></div>
+      <div class="pbody flush" id="intentsBox"></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel" data-p="feed">
+      <div class="phead"><h2>Лента новостей</h2><span class="meta" id="feedCount"></span>
+        <button class="chev">▾</button></div>
+      <div class="pbody flush">
+        <div class="filters" id="filters">
+          <button class="fbtn active" data-f="top">важное</button>
+          <button class="fbtn" data-f="all">все</button>
+          <button class="fbtn" data-f="signal">сигналы</button>
+          <button class="fbtn" data-f="macro">макро</button>
+          <button class="fbtn" data-f="press_release">пресс-релизы</button>
+          <button class="fbtn" data-f="noise">шум</button>
+        </div>
+        <div id="feed"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel" data-p="dist">
+        <div class="phead"><h2>Разметка</h2><button class="chev">▾</button></div>
+        <div class="pbody">
+          <div id="distKind"></div>
+          <div id="distDir" style="margin-top:8px"></div>
+        </div>
+      </div>
+      <div class="panel" data-p="sources">
+        <div class="phead"><h2>Источники</h2><span class="meta" id="srcAlive"></span>
+          <button class="chev">▾</button></div>
+        <div class="pbody" id="sources"></div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <div id="viewMonitor" style="display:none">
+    <div class="panel">
+      <div class="phead"><h2>Активные алерты</h2><span class="meta" id="monStatus"></span></div>
+      <div class="pbody flush" id="monAlerts"></div>
+    </div>
+    <div class="panel">
+      <div class="phead"><h2>Компоненты</h2><span class="meta">heartbeat и свежесть</span></div>
+      <div class="pbody flush" id="monComponents"></div>
+    </div>
+    <div class="panel">
+      <div class="phead"><h2>Качество сигналов</h2><span class="meta">дрейф 1ч/4ч/24ч в сторону сигнала</span></div>
+      <div class="pbody flush" id="monOutcomes"><div class="empty">данные копятся</div></div>
+    </div>
+    <div class="panel">
+      <div class="phead"><h2>Источники новостей</h2><span class="meta" id="monSrcMeta"></span></div>
+      <div class="pbody flush" id="monSources"></div>
+    </div>
+    <div class="panel">
+      <div class="phead"><h2>Журнал событий</h2>
+        <span class="meta"><select class="evselect" id="evLevel">
+          <option value="">все уровни</option><option value="warn">warn</option>
+          <option value="error">error</option><option value="info">info</option>
+        </select></span></div>
+      <div class="pbody flush" id="monEvents"></div>
+    </div>
+  </div>
+</main>
+
+<script src="/static/lwc.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Decimal из API сериализуется строкой: перед арифметикой/toFixed — к Number
+// (07.12: toFixed на строке убивал весь рендер блока позиций)
+const N = v => (v == null || v === '') ? null : Number(v);
+const N0 = v => N(v) ?? 0;
+// Сервер подставляет mainnet или testnet: один шаблон на две страницы
+const VENUE = '__VENUE__';
+const OTHER = VENUE === 'mainnet' ? 'testnet' : 'mainnet';
+// один шаблон → две страницы: /real (mainnet) и /testnet
+{
+  const isReal = VENUE === 'mainnet';
+  document.title = isReal ? 'TRADER — реальный счёт' : 'TRADER — testnet-прогон';
+  $('venueBadge').textContent = isReal ? 'REAL · mainnet' : 'TESTNET · прогон';
+  $('venueBadge').style.color = isReal ? 'var(--green)' : 'var(--amber)';
+  $('venueBadge').style.borderColor = isReal ? '#2fbf7144' : '#e8a33d44';
+  document.querySelector('[data-p="balance"] h2').textContent =
+    isReal ? 'Реальный счёт · mainnet' : 'Тестнет-прогон · не деньги';  $('otherLink').href = isReal ? '/testnet' : '/real';
+  $('otherLink').textContent = isReal ? 'TESTNET ↗' : 'REAL ↗';
+  const dep = document.querySelector('[data-p="balance"] .phead a.hbtn');
+  if (dep) {
+    dep.href = isReal ? 'https://app.hyperliquid.xyz' : 'https://app.hyperliquid-testnet.xyz';
+    dep.title = isReal ? 'Пополнение/вывод — вручную на сайте биржи'
+      : 'Тестовые USDC: Faucet на сайте тестнета (бесплатно)';
+  }
+  document.querySelector('.eq-legend .sw').nextSibling.textContent =
+    isReal ? 'реальный эквити (mainnet)' : 'эквити testnet (mock USDC)';
+}
+const fmtTime = ts => new Date(ts*1000).toLocaleString('ru-RU', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+
+// --- рыночные чипы + бегущая строка новостей (паттерн Market Monitor) ---
+function renderMkt(m) {
+  if (!m || !m.length) return;
+  $('mktBar').innerHTML = m.map(x => {
+    const chg = N(x.chg24h);
+    const cls = chg == null ? '' : chg >= 0 ? 'pos' : 'neg';
+    const pct = chg == null ? '' : (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%';
+    const px = N(x.price);
+    const price = px == null ? '—'
+      : px.toLocaleString('ru-RU', {maximumFractionDigits: px < 10 ? 3 : 0});
+    const fu = x.funding == null ? '' : `f ${(N0(x.funding)*100).toFixed(4)}%/ч`;
+    const vols = N(x.vol_spike);
+    const vs = vols != null && vols >= 1.5 ? ` · vol×${vols.toFixed(1)}` : '';
+    return `<span class="idx"><span class="nm">${esc(x.coin)}</span>` +
+      `<span class="pv">${price}</span><span class="pc ${cls}">${pct}</span>` +
+      `<span class="fu">${fu}${vs}</span></span>`;
+  }).join('');
+}
+
+async function refreshTape() {
+  try {
+    // в бегущую строку — только релевантное делу: сигналы и макро.
+    // Шум/пресс-релизы и ещё не размеченные новости не показываем
+    // (иначе лента — «марафон с симфонией Сибелиуса» от ТАСС).
+    const d = await fetch('/api/news?limit=80').then(r => r.json());
+    const items = (d.news || [])
+      .filter(n => n.kind === 'signal' || n.kind === 'macro')
+      .slice(0, 15)
+      .map(n => {
+        const cls = n.direction === 'long' ? 'long' : n.direction === 'short' ? 'short' : 'neu';
+        const t = esc((n.title_ru || n.title || '').slice(0, 90));
+        return `<span class="ti"><i class="d ${cls}"></i>${t}<span class="src">${esc(n.source)}</span></span>`;
+      }).join('');
+    if (!items) return; // вся лента ещё не размечена — держим прошлую
+    // дубль контента — бесшовный цикл анимации translateX(-50%)
+    $('tapeLane').innerHTML = items + items;
+  } catch (e) {}
+}
+$('tapeBtn').onclick = () => {
+  const p = $('newsTape').classList.toggle('is-paused');
+  $('tapeBtn').textContent = p ? '▶' : '⏸';
+};
+refreshTape();
+setInterval(refreshTape, 60000);
+
+// --- AI-бриф рынка (локальная LLM, кэш 1ч на сервере) ---
+async function loadBrief(regen) {
+  const body = $('briefBody');
+  if (regen) body.textContent = 'генерирую… (до минуты)';
+  try {
+    const d = await fetch('/api/brief' + (regen ? '?regen=1' : '')).then(r => r.json());
+    if (d.text) {
+      body.textContent = d.text;
+      $('briefTs').textContent = fmtTime(d.ts) + (d.stale ? ' · устарел (LLM offline)' : '');
+    } else {
+      body.textContent = 'LLM недоступна' + (d.error ? ': ' + d.error : '');
+    }
+  } catch (e) { body.textContent = 'ошибка загрузки брифа'; }
+}
+$('briefBtn').onclick = () => loadBrief(true);
+loadBrief(false);
+
+// --- фавикон «stonks / not stonks»: морда мема + стрелка графика
+// (зелёная вверх при плюсе к базе, красная вниз при минусе) ---
+const FAV = { cur: null };
+function setFavicon(up) {
+  if (FAV.cur === up) return;
+  FAV.cur = up;
+  let l = document.querySelector('link[rel="icon"]');
+  if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); }
+  l.href = up ? '/static/stonks.png' : '/static/notstonks.png';
+}
+setFavicon(true);
+
+// --- 3D-монетки тренда: настоящие WebGL-модели (three.js локально).
+// Направление полёта = знак тренда BTC за 4ч, скорость ∝ силе тренда.
+// Грань — текстура из нашего SVG, гурт — рифлёный канвас; полный 3D-оборот
+// с видимой толщиной. Полосы без наложений, поля — маржа до панелей. ---
+const COIN_FACE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <radialGradient id="f" cx="32%" cy="26%" r="82%">
+      <stop offset="0%" stop-color="#fff3c4"/><stop offset="30%" stop-color="#ffd76a"/>
+      <stop offset="55%" stop-color="#f0a51e"/><stop offset="80%" stop-color="#c67f0a"/>
+      <stop offset="100%" stop-color="#7a4a00"/>
+    </radialGradient>
+    <path id="rp" d="M 60,60 m -46,0 a 46,46 0 1,1 92,0 a 46,46 0 1,1 -92,0"/>
+  </defs>
+  <circle cx="60" cy="60" r="59" fill="url(#f)"/>
+  <text font-family="Arial" font-weight="bold" font-size="8" fill="#6f4400"
+    letter-spacing="1.8" opacity="0.9">
+    <textPath href="#rp">BITCOIN\u00B7DIGITAL\u00B7DECENTRALIZED\u00B7PEER\u00B7TO\u00B7PEER\u00B7ELECTRONIC\u00B7CASH\u00B7</textPath>
+  </text>
+  <circle cx="60" cy="60" r="44" fill="none" stroke="#8a5600" stroke-width="1.4" opacity="0.8"/>
+  <g stroke="#7a4d00" fill="none" opacity="0.5" stroke-width="1">
+    <circle cx="60" cy="60" r="36" stroke-dasharray="9 3 4 3"/>
+    <circle cx="60" cy="60" r="31" stroke-dasharray="3 3 12 3"/>
+    <circle cx="60" cy="60" r="26" stroke-dasharray="6 2 2 2 10 2"/>
+    <path d="M60 24 v7 M96 60 h-7 M60 96 v-7 M24 60 h7"/>
+  </g>
+  <text x="61.8" y="65" text-anchor="middle" font-family="Arial" font-weight="bold"
+    font-size="52" fill="#4a2e00">\u20BF</text>
+  <text x="60" y="63" text-anchor="middle" font-family="Arial" font-weight="bold"
+    font-size="52" fill="#8a5600">\u20BF</text>
+  <text x="58.9" y="61.9" text-anchor="middle" font-family="Arial" font-weight="bold"
+    font-size="52" fill="#ffe9a8" opacity="0.9">\u20BF</text>
+</svg>`;
+
+const R3 = { ok: false, dir: 'up', dur: 30, coins: [], last: 0 };
+function rainMargin(side) {
+  const m = document.querySelector('main');
+  if (!m) return 0;
+  const r = m.getBoundingClientRect();
+  return side === 'left' ? r.left : window.innerWidth - r.right;
+}
+function edgeTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 32;
+  const g = cv.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 32);
+  gr.addColorStop(0, '#9a6a08'); gr.addColorStop(0.5, '#543600'); gr.addColorStop(1, '#b37a0a');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 32);
+  g.fillStyle = '#3d2700';
+  for (let x = 0; x < 256; x += 5) g.fillRect(x, 0, 1.6, 32);
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = THREE.RepeatWrapping; t.repeat.x = 8;
+  return t;
+}
+function initRain3(cb) {
+  if (R3.ok) { cb(); return; }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (typeof THREE === 'undefined') return;
+  const cv = document.createElement('canvas');
+  cv.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:0';
+  document.body.prepend(cv);
+  R3.renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
+  R3.scene = new THREE.Scene();
+  R3.camera = new THREE.OrthographicCamera(0, innerWidth, 0, -innerHeight, -600, 600);
+  R3.camera.position.z = 100;
+  const key = new THREE.DirectionalLight(0xfff2d0, 1.5);
+  key.position.set(0.5, 0.9, 1.2); R3.scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffe9a8, 0.7);
+  rim.position.set(-0.7, -0.5, 0.9); R3.scene.add(rim);
+  R3.scene.add(new THREE.AmbientLight(0x806040, 1.1));
+  const img = new Image();
+  img.onload = () => {
+    const fc = document.createElement('canvas');
+    fc.width = fc.height = 512;
+    fc.getContext('2d').drawImage(img, 0, 0, 512, 512);
+    const ftex = new THREE.CanvasTexture(fc);
+    // UV крышек цилиндра кладут грань боком — доворачиваем на 90° влево;
+    // анизотропия — чёткость под углами обзора
+    ftex.center.set(0.5, 0.5);
+    ftex.rotation = Math.PI / 2;
+    ftex.anisotropy = R3.renderer.capabilities.getMaxAnisotropy();
+    R3.faceMat = new THREE.MeshPhongMaterial({
+      map: ftex, shininess: 90, specular: 0x664411 });
+    R3.edgeMat = new THREE.MeshPhongMaterial({
+      map: edgeTexture(), shininess: 50, specular: 0x443300 });
+    R3.geo = new THREE.CylinderGeometry(1, 1, 0.16, 48);
+    R3.ok = true;
+    cb();
+    requestAnimationFrame(tick3);
+  };
+  img.src = 'data:image/svg+xml,' + encodeURIComponent(COIN_FACE_SVG);
+  addEventListener('resize', () => {
+    R3.renderer.setSize(innerWidth, innerHeight);
+    R3.camera.right = innerWidth; R3.camera.bottom = -innerHeight;
+    R3.camera.updateProjectionMatrix();
+    buildCoins();
+  });
+}
+function spawnCoin(x, r) {
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(R3.geo, [R3.edgeMat, R3.faceMat, R3.faceMat]);
+  m.rotation.x = Math.PI / 2; // грань к камере; группа крутится вокруг диаметра
+  m.scale.set(r, r, r);
+  g.add(m);
+  g.position.set(x, -Math.random() * innerHeight, 0);
+  R3.scene.add(g);
+  R3.coins.push({ g, spin: (1.0 + Math.random() * 1.4) * (Math.random() < 0.5 ? 1 : -1),
+                  vy: 0.6 + Math.random() * 0.8, tilt: (Math.random() - 0.5) * 0.5 });
+}
+function buildCoins() {
+  for (const c of R3.coins) R3.scene.remove(c.g);
+  R3.coins = [];
+  const mk = (x0, w) => {
+    if (w < 110) return;
+    const laneW = Math.max(84, Math.min(150, w / 14));
+    const lanes = Math.floor(w / laneW);
+    for (let k = 0; k < lanes; k++) {
+      const r = 16 + Math.random() * 16;
+      const x = x0 + k * laneW + laneW / 2
+        + (Math.random() - 0.5) * Math.max(0, laneW - 2 * r - 14);
+      spawnCoin(x, r);
+    }
+  };
+  mk(0, rainMargin('left'));
+  mk(innerWidth - rainMargin('right'), rainMargin('right'));
+}
+function tick3(now) {
+  requestAnimationFrame(tick3);
+  const dt = Math.min(0.05, (now - (R3.last || now)) / 1000);
+  R3.last = now;
+  if (!R3.coins.length) return;
+  R3.renderer.setSize(innerWidth, innerHeight, false);
+  const speed = innerHeight / R3.dur;
+  const up = R3.dir === 'up';
+  const H = innerHeight;
+  for (const c of R3.coins) {
+    c.g.rotation.y += c.spin * dt;            // полный 3D-оборот, толщина видна
+    c.g.rotation.z = c.tilt * Math.sin(now / 900 + c.spin);
+    c.g.position.y += (up ? 1 : -1) * speed * c.vy * dt;
+    if (up && c.g.position.y > 60) c.g.position.y = -H - 60;
+    if (!up && c.g.position.y < -H - 60) c.g.position.y = 60;
+  }
+  R3.renderer.render(R3.scene, R3.camera);
+}
+async function updateRain() {
+  try {
+    const d = await fetch('/api/candles?coin=BTC&interval=1h&limit=6').then(r => r.json());
+    const cs = d.candles || [];
+    if (cs.length < 5) return;
+    const pct = (cs[cs.length - 1].close / cs[cs.length - 5].close - 1) * 100;
+    R3.dir = pct >= 0 ? 'up' : 'down';
+    R3.dur = Math.round(Math.min(60, Math.max(8, 50 / Math.max(Math.abs(pct), 0.3))));
+    initRain3(() => { if (!R3.coins.length) buildCoins(); });
+  } catch (e) {}
+}
+updateRain();
+setInterval(updateRain, 300000);
+
+// ручной оверрайд режима: клик по бейджу открывает меню выбора
+// (авто = автовыбор от эквити, см. choose_mode в paper)
+let modeMenu = null;
+function closeModeMenu() { if (modeMenu) { modeMenu.remove(); modeMenu = null; } }
+document.addEventListener('click', closeModeMenu);
+$('modeBadge').style.cursor = 'pointer';
+$('modeBadge').onclick = (ev) => {
+  ev.stopPropagation();
+  if (modeMenu) { closeModeMenu(); return; }
+  const cur = (window.LAST_T || {}).mode_override || 'auto';
+  const items = [['auto', 'авто · от эквити и серии побед'],
+                 ['defensive', 'защитный · риск ÷2, строже вход'],
+                 ['normal', 'обычный · база из конфига'],
+                 ['aggressive', 'агрессивный · риск ×1.5, шире вход']];
+  modeMenu = document.createElement('div');
+  modeMenu.className = 'mode-menu';
+  modeMenu.innerHTML = '<div class="hint">РЕЖИМ ТОРГОВЛИ</div>' + items.map(([m, n]) =>
+    `<button data-m="${m}" class="${m === cur ? 'on' : ''}">${m === cur ? '● ' : '○ '}${n}</button>`).join('');
+  modeMenu.onclick = e => e.stopPropagation();
+  document.body.appendChild(modeMenu);
+  const r = $('modeBadge').getBoundingClientRect();
+  modeMenu.style.left = Math.min(r.left, window.innerWidth - 210) + 'px';
+  modeMenu.style.top = (r.bottom + 6) + 'px';
+  modeMenu.querySelectorAll('button').forEach(b => b.onclick = async () => {
+    const m = b.dataset.m;
+    closeModeMenu();
+    const names = {defensive:'защитный', normal:'обычный', aggressive:'агрессивный'};
+    $('modeBadge').textContent = 'режим: ' + (m === 'auto' ? 'авто…' : names[m] + ' ·ручной…');
+    try { await fetch('/api/mode/set?mode=' + m, {method:'POST'}); } catch (e) {}
+    // движок подхватит за тик (~20с): покажем «применяется…» сразу
+    // и факт после тика
+    setTimeout(refreshTrading, 2000);
+    setTimeout(refreshTrading, 22000);
+  });
+};
+const relTime = ts => {
+  const m = Math.max(0, Math.floor((Date.now()/1000 - ts)/60));
+  if (m < 1) return 'сейчас';
+  if (m < 60) return m + ' мин назад';
+  const h = Math.floor(m/60);
+  if (h < 24) return h + ' ч назад';
+  return fmtTime(ts);
+};
+let FILTER = 'top';
+let INTENTS_ALL = [];
+let INTENTS_SHOWN = false;
+
+const KIND_RU = { signal:'сигнал', macro:'макро', press_release:'пресс', noise:'шум' };
+const DIR_ICON = { long:'▲', short:'▼', neutral:'●' };
+const KIND_COLOR = { signal:'var(--amber)', macro:'var(--blue)', press_release:'var(--dim)', noise:'var(--dimmer)' };
+const DIR_COLOR = { long:'var(--green)', short:'var(--red)', neutral:'var(--dimmer)' };
+
+// --- сворачиваемые панели с памятью состояния (только с data-p и chevron) ---
+// префикс VENUE в ключе: paper/real/testnet живут на одном origin
+// и делят localStorage — без префикса сворачивание на одной странице
+// сворачивало одноимённую панель на другой (07.12)
+document.querySelectorAll('.panel[data-p]').forEach(p => {
+  const key = 'panel:' + VENUE + ':' + p.dataset.p;
+  const chev = p.querySelector('.chev');
+  if (!chev) return;
+  if (localStorage.getItem(key) === '1') p.classList.add('closed');
+  chev.onclick = () => {
+    p.classList.toggle('closed');
+    localStorage.setItem(key, p.classList.contains('closed') ? '1' : '0');
+  };
+});
+
+document.querySelectorAll('.fbtn').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.fbtn').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); FILTER = b.dataset.f; refresh();
+});
+
+function fngClass(c){ const s=(c||'').toLowerCase();
+  if(s.includes('extreme')) return 'fg-extreme';
+  if(s.includes('fear')) return 'fg-fear';
+  if(s.includes('greed')) return 'fg-greed'; return 'fg-neutral'; }
+
+function bars(el, obj, colors) {
+  const total = Object.values(obj).reduce((a,b)=>a+b,0) || 1;
+  el.innerHTML = Object.entries(obj).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `
+    <div class="bar-row"><span class="lbl">${esc(KIND_RU[k]||k)}</span>
+      <span class="bar"><span class="fill" style="width:${(v/total*100).toFixed(1)}%;background:${colors[k]||'var(--dim)'}"></span></span>
+      <span class="n">${v}</span></div>`).join('');
+}
+
+async function refresh() {
+  try {
+    const [st, nw] = await Promise.all([
+      fetch('/api/status').then(r=>r.json()),
+      fetch('/api/news?limit=120').then(r=>r.json()),
+    ]);
+
+    $('cNews').textContent = st.news_total;
+    $('livedot').className = 'dot';
+    const lb = $('llmBtn');
+    if (st.llm_online) { lb.textContent = 'LLM ● online'; lb.className = 'hbtn on'; }
+    else { lb.textContent = 'LLM ○ игровой режим'; lb.className = 'hbtn off'; }
+    const hb = $('haltBtn');
+    if (st.halted) { hb.textContent = 'ТОРГОВЛЯ ■ HALT'; hb.className = 'hbtn off'; }
+    else { hb.textContent = 'ТОРГОВЛЯ ● активна'; hb.className = 'hbtn on'; }
+
+    if (st.fear_greed) {
+      const f = st.fear_greed;
+      $('cFng').textContent = f.value;
+      $('cFng').className = 'v ' + fngClass(f.classification);
+      $('cFngSub').textContent = f.classification;
+    }
+    $('cQueue').textContent = 'в очереди: ' + st.sentiment_queue;
+    if (st.sentiment) {
+      const s = st.sentiment;
+      $('cSignals').textContent = s.signals_directional ?? (s.by_kind.signal || 0);
+      $('cLat').textContent = s.total ? Math.round(s.avg_latency_ms) : '—';
+      $('cFail').textContent = s.parse_failures;
+      $('cFail').style.color = s.parse_failures ? 'var(--red)' : 'var(--green)';
+      bars($('distKind'), s.by_kind, KIND_COLOR);
+      bars($('distDir'), s.by_dir, DIR_COLOR);
+    }
+
+    const alive = st.sources.filter(x => {
+      const t = x.last_ok || x.last_poll;
+      if (!t) return false;
+      const iv = (st.intervals && st.intervals[x.source]) || 300;
+      return (st.now - t) < Math.max(900, iv*3 + 60);
+    });
+    $('cNewsSub').textContent = `источников живо: ${alive.length}/${st.sources.length}`;
+    $('srcAlive').textContent = `${alive.length}/${st.sources.length} живы`;
+    $('sources').innerHTML = st.sources.map(x => {
+      const t = x.last_ok || x.last_poll;
+      const iv = (st.intervals && st.intervals[x.source]) || 300;
+      const ok = t && (st.now - t) < Math.max(900, iv*3 + 60);
+      return `<div class="src-row"><span class="nm">${esc(x.source)}</span>
+        <span class="${ok?'ok':'stale'}" title="${ok?'последний опрос: '+relTime(t||0):'нет связи'}">${ok?'●':'○'} ${x.count}</span></div>`;
+    }).join('');
+
+    const news = nw.news.filter(n => FILTER==='all'
+      || (FILTER==='top' ? (n.kind==='signal' || n.kind==='macro') : n.kind===FILTER));
+    $('feedCount').textContent = `${news.length} записей`;
+    $('feed').innerHTML = news.map(n => `
+      <div class="item">
+        <div class="top">
+          <span title="${fmtTime(n.published_at)}">${relTime(n.published_at)}</span>
+          <span>${esc(n.source)}</span>
+          ${n.kind ? `<span class="chip ${esc(n.kind)}"${n.kind === 'signal' && n.direction === 'neutral' ? ' style="opacity:.55" title="kind=signal, но направление нейтральное — не торгуется"' : ''}>${KIND_RU[n.kind]||esc(n.kind)}${n.kind === 'signal' && n.direction === 'neutral' ? '·нейтр' : ''}</span>` : ''}
+          ${n.direction ? `<span class="dir ${esc(n.direction)}">${DIR_ICON[n.direction]||''} ${esc(n.direction)}</span>
+            <span>${(N(n.confidence) ?? 0).toFixed(2)}</span>` : '<span>…</span>'}
+        </div>
+        <a href="${esc(n.url)}" target="_blank" rel="noopener" title="${esc(n.title)}">${esc(n.title_ru || n.title)}</a>
+        ${n.summary ? `<div class="summary">${esc(n.summary.slice(0,200))}</div>` : ''}
+        ${n.rationale && n.kind !== 'noise' ? `<div class="why">⌁ ${esc(n.rationale)}</div>` : ''}
+      </div>`).join('');
+  } catch (e) {
+    $('livedot').className = 'dot dead';
+    $('feed').innerHTML = `<div class="err">API недоступен: ${esc(e.message)}</div>`;
+  }
+}
+
+setInterval(() => { $('clock').textContent = new Date().toLocaleTimeString('ru-RU'); }, 1000);
+
+$('llmBtn').onclick = async () => {
+  const on = $('llmBtn').textContent.includes('online');
+  const msg = on ? 'Выключить LLM и освободить GPU? (игровой режим — сентимент встанет на паузу, новости и стопы продолжат работать)'
+                 : 'Включить LLM обратно? (модель загружается ~1 минуту)';
+  if (!confirm(msg)) return;
+  await fetch('/api/llm/toggle', {method:'POST'});
+  setTimeout(refresh, 3000);
+};
+
+$('haltBtn').onclick = async () => {
+  const halted = $('haltBtn').textContent.includes('HALT');
+  const msg = halted ? 'Снять HALT и разрешить новые входы?'
+                     : 'Включить HALT? Новые входы будут запрещены. Открытые позиции продолжат вестись: стопы, трейлинг, тейки работают.';
+  if (!confirm(msg)) return;
+  await fetch('/api/halt/toggle', {method:'POST'});
+  setTimeout(refresh, 1000);
+};
+
+// --- график: зум колесом, панорамирование, сброс 2×кликом ---
+const CHART = { curve: [], bnh: [], lo: 0, hi: 1, drag: null, marks: [], hover: null };
+
+// ближайший индекс точки кривой по времени
+function idxByTs(pts, ts) {
+  let best = 0, bd = Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const d = Math.abs(pts[i][0] - ts);
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+
+function drawCurve() {
+  const canvas = $('eqChart');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  canvas.width = w * dpr; canvas.height = h * dpr; ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+  const pts = CHART.curve;
+  $('eqTip').style.display = 'none';
+  if (pts.length < 2) {
+    ctx.fillStyle = '#55637a'; ctx.font = '11px sans-serif';
+    ctx.fillText('данные копятся…', 12, h/2); return;
+  }
+  const n = pts.length;
+  const i0 = Math.max(0, Math.floor(CHART.lo * (n - 1)));
+  const i1 = Math.min(n - 1, Math.ceil(CHART.hi * (n - 1)));
+  const vis = pts.slice(i0, i1 + 1);
+  const bvis = (CHART.bnh && CHART.bnh.length === n) ? CHART.bnh.slice(i0, i1 + 1) : [];
+  const start = pts[0][1];
+  const all = vis.map(p => p[1]).concat(bvis.map(p => p[1]), [start]);
+  const min = Math.min(...all), max = Math.max(...all);
+  const span = (max - min) || 1;
+  const x = i => 46 + (w - 54) * (i - i0) / Math.max(1, i1 - i0);
+  const y = v => h - 16 - (h - 30) * (v - min) / span;
+
+  // сетка с ценовыми подписями (4 линии)
+  ctx.font = '9px monospace';
+  for (let g = 0; g <= 3; g++) {
+    const val = min + span * g / 3;
+    const gy = y(val);
+    ctx.strokeStyle = '#141b26'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(40, gy); ctx.lineTo(w, gy); ctx.stroke();
+    ctx.fillStyle = '#3d4a5c'; ctx.fillText(val.toFixed(2), 4, gy + 3);
+  }
+  // линия стартового эквити (репер) — редкий пунктир + подпись
+  ctx.strokeStyle = '#2a3648'; ctx.setLineDash([1,4]); ctx.beginPath();
+  ctx.moveTo(40, y(start)); ctx.lineTo(w, y(start)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#3d4a5c';
+  ctx.fillText('старт $' + start.toFixed(0), 46, y(start) - 5);
+  // buy&hold
+  if (bvis.length >= 2) {
+    ctx.strokeStyle = '#4a5563'; ctx.lineWidth = 1; ctx.setLineDash([2,2]); ctx.beginPath();
+    bvis.forEach((p, j) => { const i = i0 + j; j ? ctx.lineTo(x(i), y(p[1])) : ctx.moveTo(x(i), y(p[1])); });
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#4a5563'; ctx.font = '10px monospace';
+    ctx.fillText('b&h $' + CHART.bnh[CHART.bnh.length-1][1].toFixed(2), w - 84, 12);
+  }
+  // эквити: линия + мягкая заливка
+  const last = pts[pts.length-1][1];
+  const col = last >= start ? '#2fbf71' : '#ef4b54';
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, col + '22'); grad.addColorStop(1, col + '00');
+  ctx.beginPath();
+  vis.forEach((p, j) => { const i = i0 + j; j ? ctx.lineTo(x(i), y(p[1])) : ctx.moveTo(x(i), y(p[1])); });
+  ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.lineTo(x(i1), h); ctx.lineTo(x(i0), h); ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+
+  // маркеры сделок: входы ▲/▼ по стороне, выходы ◆ по знаку PnL
+  for (const m of CHART.marks) {
+    const i = idxByTs(pts, m.ts);
+    if (i < i0 || i > i1) continue;
+    const mx = x(i), my = y(pts[i][1]);
+    if (m.type === 'entry') {
+      const up = m.side === 'long';
+      ctx.fillStyle = up ? '#2fbf71' : '#ef4b54';
+      ctx.beginPath();
+      if (up) { ctx.moveTo(mx, my - 12); ctx.lineTo(mx - 4, my - 4); ctx.lineTo(mx + 4, my - 4); }
+      else { ctx.moveTo(mx, my + 12); ctx.lineTo(mx - 4, my + 4); ctx.lineTo(mx + 4, my + 4); }
+      ctx.closePath(); ctx.fill();
+    } else {
+      ctx.fillStyle = (m.pnl ?? 0) >= 0 ? '#e8a33d' : '#ef4b54';
+      ctx.beginPath();
+      ctx.moveTo(mx, my - 5); ctx.lineTo(mx + 4, my); ctx.lineTo(mx, my + 5); ctx.lineTo(mx - 4, my);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+
+  // временные метки окна
+  ctx.fillStyle = '#3d4a5c'; ctx.font = '10px monospace';
+  ctx.fillText(fmtTime(pts[i0][0]), 46, h - 4);
+  const tl = fmtTime(pts[i1][0]);
+  ctx.fillText(tl, w - ctx.measureText(tl).width - 6, h - 4);
+
+  // кроссхэйр + тултип
+  if (CHART.hover != null && CHART.hover >= i0 && CHART.hover <= i1) {
+    const hi = CHART.hover;
+    const hx = x(hi), hy = y(pts[hi][1]);
+    ctx.strokeStyle = '#3d4a5c'; ctx.setLineDash([2,3]); ctx.beginPath();
+    ctx.moveTo(hx, 10); ctx.lineTo(hx, h - 14); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(hx, hy, 3, 0, 7); ctx.fill();
+    const eq = pts[hi][1];
+    const bh = (CHART.bnh && CHART.bnh.length === n) ? CHART.bnh[hi][1] : null;
+    const tip = $('eqTip');
+    tip.innerHTML =
+      `${fmtTime(pts[hi][0])}<br>бот <b style="color:${col}">$${eq.toFixed(2)}</b> (${eq >= start ? '+' : ''}${(eq-start).toFixed(2)})` +
+      (bh != null ? `<br>b&amp;h <span style="color:#8b98ab">$${bh.toFixed(2)}</span>` : '');
+    tip.style.display = 'block';
+    const tipX = Math.min(hx + 12, w - 165);
+    tip.style.left = tipX + 'px';
+    tip.style.top = Math.max(4, hy - 44) + 'px';
+  }
+}
+
+(() => {
+  const canvas = $('eqChart');
+  canvas.style.cursor = 'grab';
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = canvas.getBoundingClientRect();
+    const frac = (e.clientX - r.left) / r.width;
+    const center = CHART.lo + frac * (CHART.hi - CHART.lo);
+    const k = e.deltaY > 0 ? 1.25 : 0.8;
+    let lo = center - (center - CHART.lo) * k;
+    let hi = center + (CHART.hi - center) * k;
+    if (hi - lo > 1) { lo = 0; hi = 1; }
+    if (hi - lo < 0.02) return;
+    if (lo < 0) { hi -= lo; lo = 0; }
+    if (hi > 1) { lo -= hi - 1; hi = 1; }
+    CHART.lo = Math.max(0, lo); CHART.hi = Math.min(1, hi);
+    drawCurve();
+  }, {passive: false});
+  canvas.addEventListener('mousedown', e => {
+    CHART.drag = { x: e.clientX, lo: CHART.lo, hi: CHART.hi };
+    canvas.style.cursor = 'grabbing';
+  });
+  canvas.addEventListener('mousemove', e => {
+    if (CHART.drag) return; // панорамирование обрабатывает window
+    const r = canvas.getBoundingClientRect();
+    const pts = CHART.curve;
+    if (pts.length < 2) return;
+    const n = pts.length;
+    const i0 = Math.max(0, Math.floor(CHART.lo * (n - 1)));
+    const i1 = Math.min(n - 1, Math.ceil(CHART.hi * (n - 1)));
+    const frac = (e.clientX - r.left - 46) / (r.width - 54);
+    CHART.hover = Math.max(i0, Math.min(i1, Math.round(i0 + frac * (i1 - i0))));
+    drawCurve();
+  });
+  canvas.addEventListener('mouseleave', () => { CHART.hover = null; drawCurve(); });
+  window.addEventListener('mousemove', e => {
+    if (!CHART.drag) return;
+    const r = canvas.getBoundingClientRect();
+    const dx = -(e.clientX - CHART.drag.x) / r.width * (CHART.drag.hi - CHART.drag.lo);
+    let lo = CHART.drag.lo + dx, hi = CHART.drag.hi + dx;
+    if (lo < 0) { hi -= lo; lo = 0; }
+    if (hi > 1) { lo -= hi - 1; hi = 1; }
+    CHART.lo = Math.max(0, lo); CHART.hi = Math.min(1, hi);
+    drawCurve();
+  });
+  window.addEventListener('mouseup', () => { CHART.drag = null; canvas.style.cursor = 'grab'; });
+  canvas.addEventListener('dblclick', () => { CHART.lo = 0; CHART.hi = 1; drawCurve(); });
+})();
+
+function vetoClass(v) {
+  if (v === 'approved') return 'v-approved';
+  if (v.includes('halt') || v.includes('daily_loss')) return 'v-halt';
+  return 'v-vetoed';
+}
+
+function renderIntents() {
+  const list = INTENTS_SHOWN ? INTENTS_ALL : INTENTS_ALL.slice(0, 6);
+  $('intentsBox').innerHTML = list.map(i => {
+    const ok = i.risk_verdict === 'approved';
+    const tag = ok ? i.action : i.risk_verdict.replace('vetoed: ','');
+    return `<div class="intent">
+      <span class="mark ${ok ? 'pos' : 'dimmer'}">${ok ? '✓' : '✗'}</span>
+      <div class="body"><span class="vtag ${vetoClass(i.risk_verdict)}">${esc(tag)}</span>
+        <div class="rsn">${esc(i.reason)}</div></div>
+      <span class="itime" title="${fmtTime(i.created_at)}">${relTime(i.created_at)}</span></div>`;
+  }).join('') + (INTENTS_ALL.length > 6
+    ? `<button class="more" id="moreIntents">${INTENTS_SHOWN ? 'свернуть' : 'показать ещё ' + (INTENTS_ALL.length - 6)}</button>` : '');
+  const mb = $('moreIntents');
+  if (mb) mb.onclick = () => { INTENTS_SHOWN = !INTENTS_SHOWN; renderIntents(); };
+}
+
+async function refreshTrading() {
+  try {
+    // /api/trading — только общие рыночные данные и глобальный режим
+    // (чипы, индикаторы, outcomes, mode_override). Деньги/позиции/сделки —
+    // строго /api/real: бумажные позиции сюда не попадают.
+    const [t, d] = await Promise.all([
+      fetch('/api/trading').then(r => r.json()),
+      fetch('/api/real').then(r => r.json()),
+    ]);
+    if (d.enabled === false) {
+      $('eqNow').textContent = '—';
+      $('eqPnl').innerHTML = `<span class="neg">${esc(d.error || 'реальный аккаунт не настроен')}</span>`;
+      return;
+    }
+    const mn = d[VENUE] || {};
+    const tn = d[OTHER] || {};
+    const curve = d['curve_' + VENUE] || [];
+    const equityRaw = mn.equity_total != null ? mn.equity_total : mn.equity;
+    const equity = N(equityRaw);
+    renderMkt(t.market);
+    if (d.stale) $('eqStart').textContent = 'данные протухли (сбой сети)';
+
+    if (t.strategy) {
+      const parts = t.strategy.split('|');
+      const names = {defensive:'защитный', normal:'обычный', aggressive:'агрессивный'};
+      const colors = {defensive:'var(--amber)', normal:'var(--dim)', aggressive:'var(--green)'};
+      const ov = t.mode_override || 'auto';
+      let label, color;
+      if (ov !== 'auto') {
+        label = (names[ov] || ov) + ' ·ручной';
+        color = colors[ov] || 'var(--dim)';
+        if (parts[0] !== ov || parts[3] !== 'manual') label += ' ·применяется…';
+      } else if (parts[3] === 'manual') {
+        label = 'авто ·применяется…';
+        color = 'var(--dim)';
+      } else {
+        label = names[parts[0]] || parts[0];
+        color = colors[parts[0]] || 'var(--dim)';
+      }
+      $('modeBadge').textContent = 'режим: ' + label;
+      $('modeBadge').style.color = color;
+      $('modeBadge').title = `риск ${parts[1]}% на сделку · порог сигнала ${parts[2]}`
+        + `\nрежим глобальный: движок торгует venue напрямую\nклик — выбрать режим`;
+    }
+
+    if (equity != null) {
+      // база PnL: mainnet — сумма внесённых депозитов (пополнение ≠ доход);
+      // testnet — первая ненулевая точка (кран 999)
+      const firstNz = curve.find(c => N0(c[1]) > 0);
+      const deposits = N0(d['deposits_' + VENUE]);
+      // база PnL: депозиты/кран (пополнение ≠ доход); без записей — первая
+      // ненулевая точка истории
+      const start = deposits > 0 ? deposits
+        : (firstNz ? N0(firstNz[1]) : equity);
+      $('eqStart').textContent = (deposits > 0 ? 'внесено/кран $' : 'старт $')
+        + start.toFixed(2) + ' · ' + (d.address || '').slice(0, 6) + '…' + (d.address || '').slice(-4);
+      $('realAddr').textContent = (d.address || '').slice(0, 6) + '…' + (d.address || '').slice(-4);
+      $('eqNow').textContent = '$' + equity.toFixed(2);
+      const pnl = equity - start;
+      setFavicon(pnl >= 0);
+      const st = mn.stats;
+      const realized = st ? N(st.net_pnl) : null;
+      $('eqPnl').innerHTML = `<span class="${pnl >= 0 ? 'pos' : 'neg'}">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} (${start > 0 ? (pnl/start*100).toFixed(2) : '0.00'}%)</span>` +
+        (realized != null ? ` <span class="dimmer">· реализ. по филам ${realized >= 0 ? '+' : ''}${realized.toFixed(2)}$</span>` : '') +
+        (mn.unified ? ' <span class="dimmer">· unified: perps+spot один пул</span>' : '');
+    }
+    CHART.curve = curve.filter(c => N0(c[1]) > 0); // нулевые точки до депозита — не история торговли
+    CHART.bnh = []; // buy&hold не натягиваем на реальные таймстемпы
+    CHART.marks = [];
+    for (const f of (mn.fills || [])) {
+      CHART.marks.push({ts: f.ts, type: 'entry', side: f.side === 'buy' ? 'long' : 'short'});
+      if (f.closed_pnl) CHART.marks.push({ts: f.ts, type: 'exit', pnl: N0(f.closed_pnl)});
+    }
+    drawCurve();
+
+    if (t.indicators) {
+      const i = t.indicators;
+      const emaF = N(i.ema_fast), emaS = N(i.ema_slow);
+      const trend = (emaF && emaS)
+        ? (emaF > emaS ? 'аптренд' : 'даунтренд') : '—';
+      const fund = (i.funding != null) ? (N0(i.funding)*100).toFixed(4) : '—';
+      const atr = N(i.atr);
+      $('eqInd').textContent =
+        `ATR(14) $${atr ? atr.toFixed(0) : '—'} · EMA50/200 ${trend} · funding ${fund}%/ч`;
+    }
+    $('testnetLine').textContent = tn.ok
+      ? `${OTHER}: $${(N(tn.equity_total) ?? N(tn.equity) ?? 0).toFixed(2)} · позиций ${(tn.positions || []).length} · ордеров ${(tn.orders || []).length}`
+      : `${OTHER}: нет данных`;
+    $('rampLine').textContent = (VENUE === 'mainnet' && N0(d.ramp_rub_mainnet) > 0)
+      ? `фиат-рамп: ₽${N0(d.ramp_rub_mainnet).toFixed(0)} за первые $105.26 (обменник+газ) · окупаемость считаем после этих издержек`
+      : '';
+
+    const ops = mn.positions || [];
+    const orders = mn.orders || [];
+    $('posCount').textContent = ops.length ? `${ops.length} открыто` : '';
+    if (ops.length) {
+      const rows = ops.map(op => {
+        const u = N(op.pnl);
+        // стопы на бирже — reduce-only триггер-ордера по этой монете
+        const stopOrders = orders.filter(o => o.coin === op.coin && o.reduce_only && o.trigger != null);
+        const stop = stopOrders.length ? N(stopOrders[0].trigger) : null;
+        const markRaw = ((t.market || []).find(m => m.coin === op.coin) || {}).price;
+        // в /api/trading price — Decimal → строка! toFixed на строке убивал
+        // рендер позиций (07.12: «1 открыто» + пустая таблица)
+        const mark = N(markRaw);
+        const roe = N(op.roe_pct);
+        return `<tr>
+          <td class="dim">${esc(op.coin)}</td>
+          <td class="${op.side}" title="${op.side}">${op.side === 'long' ? '▲' : '▼'}</td>
+          <td title="${N0(op.size).toFixed(6)} ${esc(op.coin)} · плечо ${op.leverage ?? 'н/д'}× · ликвидация ${op.liq ?? 'н/д'}">$${N0(op.value).toFixed(0)}</td>
+          <td>${N0(op.entry).toFixed(0)} <span class="dimmer">→</span> ${mark != null ? mark.toFixed(0) : '—'}</td>
+          <td class="neg">${stop != null ? stop.toFixed(0) : '—'}</td>
+          <td class="${clsPnlRoe(roe)}">${roe == null ? '—' : roe.toFixed(1) + '%'}</td>
+          <td class="${(u ?? 0) >= 0 ? 'pos' : 'neg'}">${(u ?? 0) >= 0 ? '+' : ''}${N0(op.pnl).toFixed(2)}$</td>
+        </tr>`;
+      }).join('');
+      $('openPos').innerHTML = `<table class="t">
+        <thead><tr><th>монета</th><th>сторона</th><th title="нотионал в $; по наведению — размер, плечо, ликвидация">ставка</th><th>вход → цена</th>
+          <th title="reduce-only триггер-стоп на бирже">стоп HL</th><th>ROE</th><th>PnL</th></tr></thead>
+        <tbody>${rows}</tbody></table>`;
+      const ut = ops.reduce((s, p) => s + N0(p.pnl), 0);
+      const ex = ops.reduce((s, p) => s + N0(p.value), 0);
+      const lev = equity ? ex / equity : 0;
+      // риск до стопов: дистанция вход→стоп × размер (где стоп есть)
+      let risk = 0, noStop = 0;
+      for (const op of ops) {
+        const so = orders.filter(o => o.coin === op.coin && o.reduce_only && o.trigger != null);
+        if (so.length) risk += Math.abs(N0(op.entry) - N0(so[0].trigger)) * N0(op.size);
+        else noStop++;
+      }
+      $('posSummary').style.display = 'block';
+      $('posSummary').innerHTML =
+        `ставки $${ex.toFixed(0)} <span class="dimmer">(${lev.toFixed(2)}x)</span> · риск до стопов <span class="neg">−$${risk.toFixed(2)}</span> · нереализ. <span class="${ut >= 0 ? 'pos' : 'neg'}">${ut >= 0 ? '+' : ''}${ut.toFixed(2)}$</span>` +
+        (noStop ? `<br><span class="neg">⚠ ${noStop} позиц. БЕЗ стопа на бирже</span>` : '');
+    } else {
+      $('openPos').innerHTML = '<div class="empty">нет открытых позиций</div>';
+      $('posSummary').style.display = 'none';
+    }
+
+    // Venue-эпоха пишет закрытые позиции в SQLite: это накопленная история,
+    // а не только тяжёлый userFills за последние часы. Mainnet — факты HL.
+    const journal = VENUE === 'testnet' ? (t.trades || []) : [];
+    const useJournal = journal.length > 0;
+    const s = useJournal && t.stats ? {
+      closed_trades: t.stats.total, win_rate: t.stats.win_rate, pf: t.stats.profit_factor,
+      net_pnl: t.stats.net, net_after_fees: t.stats.net_after_fees,
+      fees_total: t.stats.fees, funding_total: t.stats.funding, gross: t.stats.gross,
+      since_ts: t.stats.since_ts,
+      notional_total: null, fee_bps: null,
+    } : mn.stats;
+    const statsSource = useJournal
+      ? `журнал ${VENUE}${s && s.since_ts ? ` с ${fmtTime(s.since_ts)}` : ''}`
+      : 'филы HL · 6ч';
+    if (s && (N0(s.closed_trades) > 0 || N0(s.notional_total) > 0)) {
+      const winRate = N(s.win_rate), pf = N(s.pf), net = N0(s.net_pnl);
+      const fees = N0(s.fees_total), notional = N(s.notional_total), feeBps = N(s.fee_bps);
+      const gross = N(s.gross), funding = N(s.funding_total);
+      const grossTxt = gross == null ? '' : ` · gross <span class="${gross >= 0 ? 'pos' : 'neg'}">${gross >= 0 ? '+' : ''}${gross.toFixed(2)}$</span>`;
+      const fundingTxt = funding == null ? '' : ` · funding ${funding >= 0 ? '−' : '+'}$${Math.abs(funding).toFixed(2)}`;
+      $('tradeStats').style.display = 'block';
+      $('tradeStatsShort').textContent = `${s.closed_trades} закрытых · wr ${winRate == null ? '—' : winRate.toFixed(0) + '%'} · ${useJournal ? 'журнал' : '6ч'}`;
+      $('tradeStats').innerHTML =
+        `win rate <b>${winRate == null ? '—' : winRate.toFixed(0) + '%'}</b> · profit factor <b>${pf == null ? '—' : pf.toFixed(2)}</b> · net <span class="${net >= 0 ? 'pos' : 'neg'}">${net >= 0 ? '+' : ''}${net.toFixed(2)}$</span>` +
+        ` · после комиссий (до funding) <span class="${N0(s.net_after_fees) >= 0 ? 'pos' : 'neg'}">${N0(s.net_after_fees) >= 0 ? '+' : ''}${N0(s.net_after_fees).toFixed(2)}$</span>` +
+        grossTxt + fundingTxt +
+        `<br><span class="dimmer">комиссии −$${fees.toFixed(2)}` +
+        (notional == null ? ` · ${statsSource}</span>` :
+          ` · нотионал $${notional.toFixed(0)} · ${feeBps == null ? '—' : feeBps.toFixed(1) + ' бпс'} · ${statsSource}</span>`);
+    } else {
+      $('tradeStats').style.display = 'none';
+      $('tradeStatsShort').textContent = '';
+    }
+    const fills = useJournal ? journal.map(x => ({
+      coin: x.coin, side: x.side === 'long' ? 'buy' : 'sell', px: x.close_price,
+      sz: x.size_btc, fee: x.fees_usdc ?? null, closed_pnl: x.pnl_usdc, ts: x.closed_at,
+    })) : (mn.fills || []);
+    if (fills.length) {
+      $('tradesBox').innerHTML = `<div class="sumline">${statsSource} · последние ${fills.length}</div><table class="t">
+        <thead><tr><th>время</th><th>монета</th><th>стор.</th><th>цена</th><th>размер</th><th>комиссия</th><th>закрытый PnL</th></tr></thead>
+        <tbody>${fills.map(f => {
+          const p = N(f.closed_pnl);
+          return `<tr><td class="dimmer">${relTime(f.ts)}</td>
+            <td class="dim">${esc(f.coin)}</td>
+            <td class="${f.side === 'buy' ? 'long' : 'short'}">${f.side === 'buy' ? '▲' : '▼'}</td>
+            <td>${N0(f.px).toFixed(1)}</td>
+            <td>${N0(f.sz).toFixed(5)}</td>
+            <td class="dimmer">${f.fee == null ? '—' : '$' + N0(f.fee).toFixed(4)}</td>
+            <td class="${p == null ? 'dimmer' : p >= 0 ? 'pos' : 'neg'}">${p == null ? '—' : (p >= 0 ? '+' : '') + p.toFixed(2) + '$'}</td></tr>`;
+        }).join('')}</tbody></table>`;
+    } else if (mn.fills == null) {
+      $('tradesBox').innerHTML = '<div class="empty">История HL временно недоступна; локального журнала сделок нет</div>';
+    } else {
+      $('tradesBox').innerHTML = `<div class="empty">${VENUE === 'mainnet' ? 'MAINNET' : 'TESTNET'}: за последние 6ч сделок не было</div>`;
+    }
+
+    INTENTS_ALL = (d.intents || []).map(i => ({action: i.action, reason: i.reason,
+      risk_verdict: i.verdict, created_at: i.ts, venue: i.venue}))
+      // venue приходит из API: у прямого venue-движка её нет в тексте причины.
+      .filter(i => i.venue === VENUE);
+    renderIntents();
+
+    // для свечного графика: открытые позиции и филы в форме, которую он ждёт
+    window.LAST_T = Object.assign({}, t, {
+      open_positions: ops.map(op => {
+        const so = orders.filter(o => o.coin === op.coin && o.reduce_only && o.trigger != null);
+        return {coin: op.coin, side: op.side, entry: N(op.entry),
+          stop: so.length ? N(so[0].trigger) : null, tp: null, opened_at: null};
+      }),
+      trades: fills.map(f => ({coin: f.coin, side: f.side === 'buy' ? 'long' : 'short',
+        opened_at: f.ts, closed_at: f.closed_pnl ? f.ts : null,
+        pnl_usdc: String(f.closed_pnl ?? 0), entry_price: String(f.px ?? 0),
+        close_price: String(f.px ?? 0)})),
+    });
+  } catch (e) { /* дашборд переживёт */ }
+}
+const clsPnlRoe = v => v == null ? 'dimmer' : (v >= 0 ? 'pos' : 'neg');
+
+refresh();
+refreshTrading();
+setInterval(refresh, 20000);
+setInterval(refreshTrading, 20000);
+</script>
+
+<script>
+// --- вкладки Терминал / Мониторинг ---
+const setView = v => {
+  $('viewTerminal').style.display = v === 'terminal' ? '' : 'none';
+  $('viewMonitor').style.display = v === 'monitor' ? '' : 'none';
+  $('tabTerminal').classList.toggle('active', v === 'terminal');
+  $('tabMonitor').classList.toggle('active', v === 'monitor');
+};
+$('tabTerminal').onclick = () => setView('terminal');
+$('tabMonitor').onclick = () => setView('monitor');
+$('evLevel').onchange = () => refreshEvents();
+
+const ageTxt = a => a == null ? '—' : (a < 90 ? a + 'с' : a < 5400 ? Math.round(a/60) + ' мин' : Math.round(a/3600) + ' ч');
+const ageCls = (a, limit) => a == null ? 'neg' : (a > limit ? 'neg' : 'pos');
+
+// Ручной разбор ADL: блок — это «позиция исчезла с биржи мимо стопа»,
+// снимать его надо осознанно, поэтому подтверждение с объяснением.
+async function clearAdl(coin, testnet) {
+  const msg = `Снять ADL-блок ${coin}? Делайте это только после разбора: ` +
+    `позиция исчезла с биржи не по нашему ордеру. После снятия новые входы ` +
+    `по ${coin} снова разрешены.`;
+  if (!confirm(msg)) return;
+  try {
+    const r = await fetch(`/api/adl/clear?coin=${encodeURIComponent(coin)}&venue=${testnet ? 'testnet' : 'mainnet'}`,
+      {method:'POST'}).then(r => r.json());
+    if (!r.ok) alert('Не получилось: ' + (r.error || 'ошибка API'));
+  } catch (e) { alert('API недоступен: ' + e.message); }
+  refreshHealth();
+}
+
+async function refreshHealth() {
+  try {
+    const h = await fetch('/api/health').then(r => r.json());
+    $('alertDot').className = 'adot ' + h.status;
+    $('monStatus').textContent = h.status === 'ok' ? 'все системы в норме' :
+      (h.alerts.length + ' активных');
+    $('monAlerts').innerHTML = h.alerts.length ? h.alerts.map(a =>
+      `<div class="alert-row ${a.severity}"><span class="sev">${a.severity}</span><span>${esc(a.message)}</span></div>`
+    ).join('') : '<div class="empty">алертов нет — всё спокойно</div>';
+
+    const c = h.components;
+    const rows = [];
+    for (const q of c.quotes) {
+      rows.push([`Котировки ${q.coin}`, ageTxt(q.age_secs), ageCls(q.age_secs, 300),
+        q.price ? '$' + Number(q.price).toFixed(0) : 'нет данных']);
+    }
+    rows.push(['Движок решений', ageTxt(c.paper_snapshot_age), ageCls(c.paper_snapshot_age, 120),
+      `снапшот эквити · пульс ${ageTxt(c.paper_heartbeat_age)}`]);
+    rows.push(['Индикаторы ATR/EMA', ageTxt(c.indicators_age), ageCls(c.indicators_age, 900), 'свечи 1h']);
+    rows.push(['LLM классификатор', c.llm_online ? 'online' : 'offline', c.llm_online ? 'pos' : 'dimmer',
+      `очередь ${c.sentiment_queue} · сбои 24ч: ${c.parse_failures_24h}`]);
+    rows.push(['Kill-switch', c.halted ? 'HALT' : 'снят', c.halted ? 'neg' : 'pos', 'ручной стоп входов']);
+    if (c.exec) {
+      const ex = c.exec;
+      const adl = [...new Set(ex.adl_suppressed || ex.adl_suppressed_24h || [])];
+      rows.push(['Exec-исполнение',
+        !ex.enabled ? 'выключен' : (ex.testnet ? 'testnet' : 'MAINNET') + ' · ' + ageTxt(ex.last_event_age),
+        !ex.enabled ? 'dimmer' : (adl.length ? 'neg' : ageCls(ex.last_event_age, 1800)),
+        (ex.enabled ? 'страховочный контур: DMS + пульс (зеркало этапа 3 упразднено)' : 'выключен')
+        + (adl.length ? ` · ⚠ ADL-блок: ${adl.map(c =>
+            `${esc(c)}<button class="mbtn" onclick="clearAdl('${esc(c)}', ${!!ex.testnet})">снять блок</button>`
+          ).join(' ')}` : '')]);
+    }
+    $('monComponents').innerHTML = `<table class="t"><thead><tr><th>компонент</th><th>статус</th><th>детали</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td class="dim">${r[0]}</td><td class="${r[2]}">${r[1]}</td><td class="dimmer">${r[3]}</td></tr>`).join('')}</tbody></table>`;
+
+    const alive = h.sources.filter(s => s.alive).length;
+    $('monSrcMeta').textContent = `${alive}/${h.sources.length} живы`;
+    const ot = (window.LAST_T || {}).outcomes;
+    if (ot && ot.signals > 0) {
+      const cell = (n, avg, hit) => n > 0 ? `${N0(avg).toFixed(2)}% · hit ${(N0(hit)*100).toFixed(0)}% · n=${n}` : 'ждём';
+      $('monOutcomes').innerHTML = `<table class="t"><thead><tr><th>горизонт</th><th>ср. доходность в сторону сигнала</th></tr></thead>
+        <tbody>
+          <tr><td class="dim">1 час</td><td class="dim">${cell(ot.n1h, ot.avg1h, ot.hit1h)}</td></tr>
+          <tr><td class="dim">4 часа</td><td class="dim">${cell(ot.n4h, ot.avg4h, ot.hit4h)}</td></tr>
+          <tr><td class="dim">24 часа</td><td class="dim">${cell(ot.n24h, ot.avg24h, ot.hit24h)}</td></tr>
+        </tbody></table>
+        <div class="sumline">сигналов под наблюдением: ${ot.signals}. Малое n — не статистика, не вывод.</div>`;
+    }
+    $('monSources').innerHTML = `<table class="t"><thead><tr><th>источник</th><th>состояние</th><th>посл. успех</th><th>сбоев всего</th></tr></thead>
+      <tbody>${h.sources.map(s => `<tr><td class="dim">${esc(s.source)}</td>
+        <td class="${s.alive ? 'pos' : 'neg'}">${s.alive ? 'жив' : 'молчит'}</td>
+        <td class="dimmer">${ageTxt(s.last_ok_age)}</td>
+        <td class="${s.fails > 5 ? 'neg' : 'dimmer'}">${s.fails}</td></tr>`).join('')}</tbody></table>`;
+  } catch (e) { /* переживёт */ }
+}
+
+async function refreshEvents() {
+  try {
+    const lvl = $('evLevel').value;
+    const d = await fetch('/api/events?limit=120' + (lvl ? '&level=' + lvl : '')).then(r => r.json());
+    $('monEvents').innerHTML = d.events.map(e =>
+      `<div class="ev ${e.level}"><span class="t">${fmtTime(e.ts)}</span>
+       <span class="c">${esc(e.component)}</span><span class="m">${esc(e.message)}</span></div>`
+    ).join('') || '<div class="empty">событий нет</div>';
+  } catch (e) {}
+}
+
+refreshHealth();
+refreshEvents();
+setInterval(refreshHealth, 15000);
+setInterval(refreshEvents, 30000);
+</script>
+
+<script>
+// --- свечной график цены (Lightweight Charts, локальная библиотека) ---
+// LWC рисует ось времени в UTC. Сдвигаем ВСЕ метки на локальный пояс
+// пользователя один раз здесь — иначе график вечно «отстаёт» на 2 часа
+// и выглядит зависшим. Все времена ниже — уже сдвинутые (секунды unix + TZ).
+const TZ_OFFSET = -new Date().getTimezoneOffset() * 60;
+const PC = { chart: null, series: null, vol: null, ema50: null, ema200: null, coin: 'BTC', tf: '1h', priceLines: [], liveLine: null, lastOk: 0 };
+
+function initPriceChart() {
+  PC.chart = LightweightCharts.createChart($('priceChart'), {
+    autoSize: true,
+    layout: { background: {color:'#10151d'}, textColor:'#8b98ab', fontSize:10 },
+    grid: { vertLines:{color:'#141b26'}, horzLines:{color:'#141b26'} },
+    timeScale: { timeVisible:true, secondsVisible:false, borderColor:'#1b2432' },
+    rightPriceScale: { borderColor:'#1b2432' },
+  });
+  PC.series = PC.chart.addCandlestickSeries({
+    upColor:'#2fbf71', downColor:'#ef4b54',
+    wickUpColor:'#2fbf71', wickDownColor:'#ef4b54', borderVisible:false,
+  });
+  // объёмы — отдельная шкала внизу
+  PC.vol = PC.chart.addHistogramSeries({ priceScaleId:'vol', priceFormat:{type:'volume'}, lastValueVisible:false, priceLineVisible:false });
+  PC.chart.priceScale('vol').applyOptions({ scaleMargins:{top:0.86,bottom:0} });
+  // EMA50/200 — те же, что видит тренд-фильтр бота
+  PC.ema50 = PC.chart.addLineSeries({ color:'#5b9bd5', lineWidth:1, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false });
+  PC.ema200 = PC.chart.addLineSeries({ color:'#e8a33d', lineWidth:1, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false });
+}
+
+async function refreshPrice() {
+  try {
+    const d = await fetch('/api/candles?coin=' + PC.coin + '&interval=' + PC.tf + '&limit=300').then(r => r.json());
+    if (!d.candles.length) return;
+    PC.lastOk = Date.now()/1000;
+    const upd = $('priceUpd');
+    if (upd) upd.textContent = 'upd ' + new Date().toLocaleTimeString('ru-RU');
+    const cs = d.candles.map(c => ({...c, time: c.time + TZ_OFFSET}));
+    PC.series.setData(cs);
+    PC.vol.setData(cs.map(c => ({time:c.time, value:c.volume||0,
+      color: c.close >= c.open ? '#2fbf7126' : '#ef4b5426'})));
+    const closes = cs.map(c => c.close);
+    const ema = per => {
+      const k = 2/(per+1); let e = closes[0];
+      return closes.map((v,i) => { e = i ? v*k + e*(1-k) : e; return {time: cs[i].time, value:e}; });
+    };
+    PC.ema50.setData(closes.length >= 50 ? ema(50) : []);
+    PC.ema200.setData(closes.length >= 200 ? ema(200) : []);
+
+    const t = window.LAST_T;
+    if (!t) return;
+    // маркеры входов/выходов по этой монете
+    const marks = [];
+    const entryMark = (side, ts) => ({
+      time: ts + TZ_OFFSET, position: side === 'long' ? 'belowBar' : 'aboveBar',
+      color: side === 'long' ? '#2fbf71' : '#ef4b54',
+      shape: side === 'long' ? 'arrowUp' : 'arrowDown', text: side,
+    });
+    for (const op of (t.open_positions || [])) if (op.coin === PC.coin)
+      marks.push(entryMark(op.side, op.opened_at));
+    for (const tr of (t.trades || [])) if (tr.coin === PC.coin) {
+      marks.push(entryMark(tr.side, tr.opened_at));
+      const p = parseFloat(tr.pnl_usdc || '0');
+      marks.push({time: tr.closed_at + TZ_OFFSET, position: 'aboveBar', color: p >= 0 ? '#e8a33d' : '#ef4b54',
+                  shape: 'circle', text: `${p >= 0 ? '+' : ''}${p.toFixed(2)}$`});
+    }
+    marks.sort((a, b) => a.time - b.time);
+    // LWC рисует маркер только на существующей свече: снап к ближайшей
+    if (marks.length && cs.length) {
+      const cts = cs.map(c => c.time);
+      const snap = ts => cts.reduce((a, b) => Math.abs(b - ts) < Math.abs(a - ts) ? b : a, cts[0]);
+      marks.forEach(m => { m.time = snap(m.time); });
+    }
+    PC.series.setMarkers(marks);
+
+    // линии вход/стоп/тейк открытых позиций этой монеты
+    for (const pl of PC.priceLines) PC.series.removePriceLine(pl);
+    PC.priceLines = [];
+    for (const op of (t.open_positions || [])) if (op.coin === PC.coin) {
+      for (const [price, color, title] of
+           [[op.entry, '#8b98ab', 'вход'], [op.stop, '#ef4b54', 'стоп'], [op.tp, '#2fbf71', 'тейк']]) {
+        if (price == null) continue; // у реальных позиций тейка нет; стоп — если стоит триггер
+        PC.priceLines.push(PC.series.createPriceLine({
+          price, color, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title,
+        }));
+      }
+    }
+    // первый рендер и смена монеты/ТФ — fitContent
+    if (!PC.fitted) { PC.chart.timeScale().fitContent(); PC.fitted = true; }
+  } catch (e) { /* переживёт */ }
+}
+
+document.querySelectorAll('#coinTabs .fbtn').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#coinTabs .fbtn').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); PC.coin = b.dataset.c; PC.fitted = false; refreshPrice();
+});
+
+document.querySelectorAll('#tfTabs .fbtn').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tfTabs .fbtn').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); PC.tf = b.dataset.t; PC.fitted = false; refreshPrice();
+});
+
+// живая цена: формирующаяся свеча двигается каждые 5с от тиков, а не от
+// перезагрузки всех свечей (как на биржах). Полные свечи — refreshPrice 30с.
+async function tickLivePrice() {
+  if (!PC.series) return;
+  try {
+    const d = await fetch('/api/price?coin=' + PC.coin).then(r => r.json());
+    if (!d.price) return;
+    const last = PC.series.data().at(-1);
+    if (!last) return;
+    // не двигаем ДРЕВНЮЮ свечу живой ценой (было: 5m застревала в прошлом);
+    // last.time сдвинут на TZ_OFFSET — сравниваем со сдвинутым «сейчас»
+    const secs = {'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400,'1w':604800}[PC.tf] || 3600;
+    if (Date.now()/1000 + TZ_OFFSET - last.time > 2*secs) return;
+    PC.series.update({ time: last.time, open: last.open,
+      high: Math.max(last.high, d.price), low: Math.min(last.low, d.price), close: d.price });
+    if (PC.liveLine) PC.series.removePriceLine(PC.liveLine);
+    PC.liveLine = PC.series.createPriceLine({ price: d.price, color: '#5b9bd5',
+      lineVisible: false, axisLabelVisible: true, title: '' });
+  } catch (e) {}
+}
+
+initPriceChart();
+refreshPrice();
+setInterval(refreshPrice, 30000);
+setInterval(tickLivePrice, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+[package]
+name = "trader-exec"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+toml.workspace = true
+tracing.workspace = true
+trader-core = { path = "../trader-core" }
+trader-store = { path = "../trader-store" }
+# raw info-запросы (openOrders с типом ордера — SDK его не отдаёт; нужен
+# recover_stops, чтобы рестарт не снимал триггер-стопы)
+reqwest.workspace = true
+# Официальный SDK Hyperliquid, точная версия зафиксирована (SECURITY §5,
+# наработки/06: сторонний код — только зависимостью с пином, Cargo.lock).
+# Официальный SDK Hyperliquid. crates.io 0.6.0 не содержит schedule_cancel
+# (dead man's switch) — он есть только в master. Пин по коммиту (SECURITY §5):
+# aac7558 = master 21.10.2025, с schedule_cancel и актуальным MarketOrder API.
+hyperliquid_rust_sdk = { git = "https://github.com/hyperliquid-dex/hyperliquid-rust-sdk", rev = "aac75585daf12d0a3761126cc7da7a5e035b5853" }
+alloy = { version = "1.0", default-features = false, features = ["signer-local", "provider-http", "network", "reqwest", "reqwest-native-tls", "rpc-types"] }
+uuid = "1"

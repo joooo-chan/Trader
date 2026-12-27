@@ -1,0 +1,379 @@
+# trader — эталон конфига. Реальный config/trader.toml в git не попадает.
+
+data_dir = "data"
+web_addr = "127.0.0.1:8080"
+
+# --- Сигнальный слой (крипто) ---
+[[sources]]
+id = "forklog"
+kind = "rss"
+url = "https://forklog.com/feed"
+interval_secs = 120
+lang = "ru"
+
+[[sources]]
+id = "coinspot"
+kind = "rss"
+url = "https://coinspot.io/feed"
+interval_secs = 120
+lang = "ru"
+
+# 10.12.2026: 19 источников отключены после повторных сбоев TLS IPv6/зависаний.
+# Проверены напрямую с этой машины: фиды живы, но канал до их CDN нестабилен.
+# Не считать их активными в health. Возврат — только после успешного probe_sources.py.
+# [[sources]]
+# id = "beincrypto_ru"
+# kind = "rss"
+# url = "https://beincrypto.ru/feed/"
+# interval_secs = 180
+# lang = "ru"
+#
+# # 07.12: coindesk отдаёт 429 с нашего IP независимо от UA (CDN rate-limit,
+# # 221 фейл подряд) — выключен до смены IP/прокси. Разбор: docs/OPERATIONS.md.
+# # [[sources]]
+# # id = "coindesk"
+# # kind = "rss"
+# # url = "https://www.coindesk.com/arc/outboundfeeds/rss/"
+# # interval_secs = 600
+# # lang = "en"
+#
+# # --- Макро-слой (мейнстрим) ---
+[[sources]]
+id = "tass"
+kind = "rss"
+url = "https://tass.ru/rss/v2.xml"
+interval_secs = 300
+lang = "ru"
+
+[[sources]]
+id = "cnbc"
+kind = "rss"
+url = "https://www.cnbc.com/id/100003114/device/rss/rss.html"
+interval_secs = 300
+lang = "en"
+
+# 14.12.2026: оба RSS проверены прямым запросом с этой машины (HTTP 200).
+[[sources]]
+id = "bloomberg_markets"
+kind = "rss"
+url = "https://feeds.bloomberg.com/markets/news.rss"
+interval_secs = 300
+lang = "en"
+
+[[sources]]
+id = "boe_news"
+kind = "rss"
+url = "https://www.bankofengland.co.uk/rss/news"
+interval_secs = 900
+lang = "en"
+
+[[sources]]
+id = "wsj_world"
+kind = "rss"
+url = "https://feeds.a.dj.com/rss/RSSWorldNews.xml"
+interval_secs = 300
+lang = "en"
+
+# --- Фон рынка ---
+[[sources]]
+id = "fear_greed"
+kind = "fng"
+url = "https://api.alternative.me/fng/?limit=1"
+interval_secs = 3600
+lang = "en"
+
+# --- Первоисточники (регуляторы, анонсы бирж, прямые крипто-СМИ) ---
+[[sources]]
+id = "sec"
+kind = "rss"
+url = "https://www.sec.gov/news/pressreleases.rss"
+interval_secs = 600
+lang = "en"
+
+[[sources]]
+id = "fed"
+kind = "rss"
+url = "https://www.federalreserve.gov/feeds/press_all.xml"
+interval_secs = 900
+lang = "en"
+
+# 14.12.2026: официальные RSS проверены прямыми запросами с этой машины.
+[[sources]]
+id = "fed_speeches"
+kind = "rss"
+url = "https://www.federalreserve.gov/feeds/speeches_and_testimony.xml"
+interval_secs = 900
+lang = "en"
+
+[[sources]]
+id = "panews_zh"
+kind = "rss"
+url = "https://www.panewslab.com/rss.xml?lang=zh&type=NEWS"
+interval_secs = 180
+lang = "zh"
+
+# [[sources]]
+# id = "cointelegraph"
+# kind = "rss"
+# url = "https://cointelegraph.com/rss"
+# interval_secs = 180
+# lang = "en"
+#
+# [[sources]]
+# id = "theblock"
+# kind = "rss"
+# url = "https://www.theblock.co/rss.xml"
+# interval_secs = 300
+# lang = "en"
+#
+# [[sources]]
+# id = "decrypt"
+# kind = "rss"
+# url = "https://decrypt.co/feed"
+# interval_secs = 300
+# lang = "en"
+#
+# [[sources]]
+# id = "bitcoinmagazine"
+# kind = "rss"
+# url = "https://bitcoinmagazine.com/feed"
+# interval_secs = 600
+# lang = "en"
+#
+[[sources]]
+id = "binance_listings"
+kind = "binance"
+url = "https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?type=1&pageNo=1&pageSize=10"
+interval_secs = 120
+lang = "en"
+
+# [[sources]]
+# id = "dailyhodl"
+# kind = "rss"
+# url = "https://dailyhodl.com/feed/"
+# interval_secs = 300
+# lang = "en"
+#
+# [[sources]]
+# id = "newsbtc"
+# kind = "rss"
+# url = "https://www.newsbtc.com/feed/"
+# interval_secs = 300
+# lang = "en"
+#
+# [[sources]]
+# id = "ambcrypto"
+# kind = "rss"
+# url = "https://ambcrypto.com/feed/"
+# interval_secs = 300
+# lang = "en"
+#
+# [[sources]]
+# id = "utoday"
+# kind = "rss"
+# url = "https://u.today/rss"
+# interval_secs = 300
+# lang = "en"
+#
+# [[sources]]
+# id = "eth_blog"
+# kind = "rss"
+# url = "https://blog.ethereum.org/feed.xml"
+# interval_secs = 900
+# lang = "en"
+#
+# [[sources]]
+# id = "solanafloor"
+# kind = "rss"
+# url = "https://solanafloor.com/feed.xml"
+# interval_secs = 300
+# lang = "en"
+#
+[[sources]]
+id = "solanadaily"
+kind = "rss"
+url = "https://solanadaily.com/feed"
+interval_secs = 300
+lang = "en"
+
+# 07.12: эндпоинт отдаёт 404 — тег-фид мёртв, убран из ротации.
+# [[sources]]
+# id = "coindesk_solana"
+# kind = "rss"
+# url = "https://www.coindesk.com/arc/outboundfeeds/rss/tag/solana/"
+# interval_secs = 1800
+# lang = "en"
+
+
+# --- Агрегатор CryptoCompare (нужен бесплатный ключ: developers.coindesk.com) ---
+# Вставь ключ в url и раскомментируй:
+# [[sources]]
+# id = "cryptocompare"
+# kind = "cryptocompare"
+# url = "https://min-api.cryptocompare.com/data/v2/news/?lang=EN&api_key=ВСТАВЬ_КЛЮЧ"
+# interval_secs = 120
+# lang = "en"
+
+# --- Мейнстрим-агрегаторы (проверено 06.12.2026; CNN/AP — RSS закрыт) ---
+[[sources]]
+id = "wsj_business"
+kind = "rss"
+url = "https://feeds.a.dj.com/rss/WSJcomUSBusiness.xml"
+interval_secs = 300
+lang = "en"
+
+# [[sources]]
+# id = "ft"
+# kind = "rss"
+# url = "https://www.ft.com/rss/home"
+# interval_secs = 600
+# lang = "en"
+#
+[[sources]]
+id = "aljazeera"
+kind = "rss"
+url = "https://www.aljazeera.com/xml/rss/all.xml"
+interval_secs = 600
+lang = "en"
+
+
+# --- Крипто-СМИ второго эшелона (RSS проверен живьём 06.12.2026) ---
+# [[sources]]
+# id = "blockworks"
+# kind = "rss"
+# url = "https://blockworks.co/feed"
+# interval_secs = 300
+# lang = "en"
+#
+# [[sources]]
+# id = "thedefiant"
+# kind = "rss"
+# url = "https://thedefiant.io/feed"
+# interval_secs = 300
+# lang = "en"
+#
+# [[sources]]
+# id = "cryptonews"
+# kind = "rss"
+# url = "https://cryptonews.com/news/feed/"
+# interval_secs = 300
+# lang = "en"
+#
+# [[sources]]
+# id = "cryptobriefing"
+# kind = "rss"
+# url = "https://www.cryptobriefing.com/feed/"
+# interval_secs = 300
+# lang = "en"
+#
+# [[sources]]
+# id = "bitcoinist"
+# kind = "rss"
+# url = "https://bitcoinist.com/feed/"
+# interval_secs = 600
+# lang = "en"
+#
+[[sources]]
+id = "zycrypto"
+kind = "rss"
+url = "https://zycrypto.com/feed/"
+interval_secs = 600
+lang = "en"
+
+# [[sources]]
+# id = "finbold"
+# kind = "rss"
+# url = "https://finbold.com/feed/"
+# interval_secs = 600
+# lang = "en"
+#
+# [[sources]]
+# id = "cryptopotato"
+# kind = "rss"
+# url = "https://cryptopotato.com/feed/"
+# interval_secs = 600
+# lang = "en"
+#
+# # 07.12: таймаут на каждом полле (71 фейл) — сайт не отвечает, убран.
+# # [[sources]]
+# # id = "coinchapter"
+# # kind = "rss"
+# # url = "https://coinchapter.com/feed/"
+# # interval_secs = 600
+# # lang = "en"
+#
+[[sources]]
+id = "bitfinex_announce"
+kind = "rss"
+url = "https://blog.bitfinex.com/category/announcements/feed/"
+interval_secs = 300
+lang = "en"
+
+# --- Локальная LLM (этап 1, ADR-002) ---
+[llm]
+enabled = false            # включить после поднятия llama-server
+url = "http://127.0.0.1:8081"
+model = "qwen3.5-9b-q8_0"
+prompt_path = "prompts/sentiment-v6-i18n.md"
+interval_secs = 60
+batch_size = 20
+start_script = "run-llm-hidden.vbs"  # скрытый запуск llama-server (кнопка игрового режима)
+brief_prompt = "prompts/brief-v1.md"   # промпт AI-брифа рынка (дашборд)
+
+# --- Рынок (этап 2): котировки Hyperliquid ---
+[market]
+enabled = true
+interval_secs = 30
+coins = ["BTC", "ETH", "SOL"]
+# фид с той же площадки, куда зеркало исполняет (должно совпадать с
+# exec.testnet) — иначе paper считает стопы/TP по чужим ценам (07.12)
+testnet = true
+
+# --- Движок решений (внутреннее имя секции: paper). Виртуальные филы ВЫКЛЮЧЕНЫ ---
+[paper]
+# enabled — lifecycle движка, НЕ флаг симуляции: false остановит и testnet.
+enabled = true
+# venue = прямые ордера на площадке (нужен exec.secrets_path;
+# exec.mirror_paper=false обязателен). sqlite = только резерв кода.
+portfolio_backend = "venue"
+start_equity = 1000.0    # виртуальный депозит (только sqlite-бэкенд)
+risk_pct = 2.0           # риск на сделку, % эквити
+stop_pct = 3.0           # fallback-дистанция стопа, % (если ATR недоступен)
+rr = 1.5                 # тейк = 1.5 × стоп
+min_confidence = 0.6     # порог уверенности сигнала
+max_signal_age_secs = 7200
+# этап 2 hardening: техфильтры
+atr_mult = 1.5           # дистанция стопа = ATR(14) 1h × 1.5
+ema_fast = 50            # тренд-фильтр: EMA50 vs EMA200 на 1h
+ema_slow = 200
+trend_filter = true     # false = контртренд разрешён (бумажный эксперимент; на реал — true)
+funding_veto = 0.0005    # veto входа при |funding| > 0,05%/ч
+max_positions = 5        # максимум одновременных позиций по портфелю
+max_per_coin = 2         # максимум позиций на одну монету
+trail_activate_r = 1.0   # трейлинг: после +1R стоп → безубыток, дальше следует за пиком
+daily_loss_limit_pct = 10.0  # просадка за 24ч > 10% → запрет новых входов
+entry_delay_secs = 300   # вход не раньше 5 мин после новости (дрейф, не HFT-гонка)
+max_trades_per_day = 10  # анти-переторговка (урок Gemini в Alpha Arena)
+slippage_bps = 2.0       # модель проскальзывания на сторону, бпс
+cost_gate_mult = 3.0     # комиссионный гейт (SPECS §5): ход до TP > 3× издержек круга; 0 = выкл
+confirm_vol_spike = 1.5  # подтверждение объёмом (SPECS §4): всплеск 1ч к медиане 24ч; 0 = выкл
+confirm_penalty = 0.1    # понижение confidence сигнала без подтверждения
+confirm_oi_chg = 0.02    # подтверждение сдвигом OI за ~1ч (доля); 0 = только объём
+fng_extreme = 10         # F&G-модулятор: ≤10 fear / ≥90 greed против позиции; 0 = выкл
+fng_size_mult = 0.5      # во сколько резать размер против толпы
+entry_limit = true       # лимитный вход у отката (maker-first) вместо рынка
+pullback_bps = 20.0      # отступ лимита от mark, бпс
+entry_ttl_secs = 600     # время жизни лимитного входа
+entry_fallback_market = true  # лимит истёк, а дрейф жив (≤0.25R) → вход по рынку
+
+# --- Исполнение Hyperliquid (этап 3: тестнет). Ключ — в config/secrets.toml ---
+[exec]
+enabled = false          # включить после docs/RUNBOOK-TESTNET.md
+testnet = true
+secrets_path = "config/secrets.toml"
+dead_man_secs = 300      # scheduleCancel: биржа отменит ордера, если бот умер
+# зеркало этапа 3. Этап 4 (ADR-0008): paper.portfolio_backend="venue" —
+# решения исполняет venue-брокер paper напрямую, mirror_paper=false
+# обязателен (два исполнителя = paper паркуется с критической ошибкой).
+mirror_paper = false
+scale_to_equity = true   # только для резервного режима зеркала

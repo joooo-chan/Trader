@@ -1,0 +1,454 @@
+{
+  "models": [
+    {
+      "path": "data\\calibration\\ab-v4-qwen35.jsonl",
+      "metrics": {
+        "n": 293,
+        "valid": 293,
+        "schema_failures": 0,
+        "transport_or_empty_failures": 0,
+        "title_ru": {
+          "missing": 0,
+          "en_n": 108,
+          "missing_en": 0,
+          "ru_n": 185,
+          "ru_exact": 0.9567567567567568
+        },
+        "rationale_over_15_words": 0,
+        "direction_agreement": 0.9044368600682594,
+        "exact_agreement": 0.7713310580204779,
+        "latency_ms": {
+          "mean": 792.0832013651877,
+          "p50": 792.945,
+          "p95": 914.1175999999999,
+          "max": 976.383
+        },
+        "completion_tokens_per_second": {
+          "n": 293,
+          "p50": 80.69634927307042
+        },
+        "by_dataset": {
+          "2026-12-04": {
+            "n": 233,
+            "valid": 233,
+            "schema_failures": 0,
+            "transport_or_empty_failures": 0,
+            "title_ru": {
+              "missing": 0,
+              "en_n": 50,
+              "missing_en": 0,
+              "ru_n": 183,
+              "ru_exact": 0.9562841530054644
+            },
+            "rationale_over_15_words": 0,
+            "direction_agreement": 0.944206008583691,
+            "exact_agreement": 0.7982832618025751,
+            "latency_ms": {
+              "mean": 778.8113090128755,
+              "p50": 775.593,
+              "p95": 894.3328,
+              "max": 941.809
+            },
+            "completion_tokens_per_second": {
+              "n": 233,
+              "p50": 80.54394007530858
+            },
+            "by_dataset": {},
+            "by_kind": {
+              "signal": {
+                "reference_n": 20,
+                "predicted_n": 16,
+                "tp": 14,
+                "fp": 2,
+                "fn": 6,
+                "precision": 0.875,
+                "recall": 0.7,
+                "f1": 0.7777777777777777
+              },
+              "macro": {
+                "reference_n": 35,
+                "predicted_n": 39,
+                "tp": 22,
+                "fp": 17,
+                "fn": 13,
+                "precision": 0.5641025641025641,
+                "recall": 0.6285714285714286,
+                "f1": 0.5945945945945945
+              },
+              "press_release": {
+                "reference_n": 2,
+                "predicted_n": 14,
+                "tp": 2,
+                "fp": 12,
+                "fn": 0,
+                "precision": 0.14285714285714285,
+                "recall": 1.0,
+                "f1": 0.25
+              },
+              "noise": {
+                "reference_n": 176,
+                "predicted_n": 164,
+                "tp": 153,
+                "fp": 11,
+                "fn": 23,
+                "precision": 0.9329268292682927,
+                "recall": 0.8693181818181818,
+                "f1": 0.9
+              }
+            },
+            "cohen_kappa_direction_kind": 0.5434229726912654,
+            "direction_within_detected_true_signals": 0.8571428571428571
+          },
+          "2026-12-06": {
+            "n": 60,
+            "valid": 60,
+            "schema_failures": 0,
+            "transport_or_empty_failures": 0,
+            "title_ru": {
+              "missing": 0,
+              "en_n": 58,
+              "missing_en": 0,
+              "ru_n": 2,
+              "ru_exact": 1.0
+            },
+            "rationale_over_15_words": 0,
+            "direction_agreement": 0.75,
+            "exact_agreement": 0.6666666666666666,
+            "latency_ms": {
+              "mean": 843.6223833333333,
+              "p50": 850.675,
+              "p95": 959.8000000000001,
+              "max": 976.383
+            },
+            "completion_tokens_per_second": {
+              "n": 60,
+              "p50": 81.32628021250596
+            },
+            "by_dataset": {},
+            "by_kind": {
+              "signal": {
+                "reference_n": 46,
+                "predicted_n": 43,
+                "tp": 40,
+                "fp": 3,
+                "fn": 6,
+                "precision": 0.9302325581395349,
+                "recall": 0.8695652173913043,
+                "f1": 0.898876404494382
+              },
+              "macro": {
+                "reference_n": 7,
+                "predicted_n": 10,
+                "tp": 7,
+                "fp": 3,
+                "fn": 0,
+                "precision": 0.7,
+                "recall": 1.0,
+                "f1": 0.8235294117647058
+              },
+              "press_release": {
+                "reference_n": 0,
+                "predicted_n": 1,
+                "tp": 0,
+                "fp": 1,
+                "fn": 0,
+                "precision": 0.0,
+                "recall": null,
+                "f1": null
+              },
+              "noise": {
+                "reference_n": 7,
+                "predicted_n": 6,
+                "tp": 2,
+                "fp": 4,
+                "fn": 5,
+                "precision": 0.3333333333333333,
+                "recall": 0.2857142857142857,
+                "f1": 0.30769230769230765
+              }
+            },
+            "cohen_kappa_direction_kind": 0.41320293398533,
+            "direction_within_detected_true_signals": 0.85
+          }
+        },
+        "by_kind": {
+          "signal": {
+            "reference_n": 66,
+            "predicted_n": 59,
+            "tp": 54,
+            "fp": 5,
+            "fn": 12,
+            "precision": 0.9152542372881356,
+            "recall": 0.8181818181818182,
+            "f1": 0.8640000000000001
+          },
+          "macro": {
+            "reference_n": 42,
+            "predicted_n": 49,
+            "tp": 29,
+            "fp": 20,
+            "fn": 13,
+            "precision": 0.5918367346938775,
+            "recall": 0.6904761904761905,
+            "f1": 0.6373626373626373
+          },
+          "press_release": {
+            "reference_n": 2,
+            "predicted_n": 15,
+            "tp": 2,
+            "fp": 13,
+            "fn": 0,
+            "precision": 0.13333333333333333,
+            "recall": 1.0,
+            "f1": 0.23529411764705882
+          },
+          "noise": {
+            "reference_n": 183,
+            "predicted_n": 170,
+            "tp": 155,
+            "fp": 15,
+            "fn": 28,
+            "precision": 0.9117647058823529,
+            "recall": 0.8469945355191257,
+            "f1": 0.8781869688385269
+          }
+        },
+        "cohen_kappa_direction_kind": 0.611328898392334,
+        "direction_within_detected_true_signals": 0.8518518518518519
+      }
+    },
+    {
+      "path": "data\\calibration\\ab-v4-qwen4-basalt.jsonl",
+      "metrics": {
+        "n": 293,
+        "valid": 293,
+        "schema_failures": 0,
+        "transport_or_empty_failures": 0,
+        "title_ru": {
+          "missing": 0,
+          "en_n": 108,
+          "missing_en": 0,
+          "ru_n": 185,
+          "ru_exact": 0.8972972972972973
+        },
+        "rationale_over_15_words": 0,
+        "direction_agreement": 0.8873720136518771,
+        "exact_agreement": 0.8054607508532423,
+        "latency_ms": {
+          "mean": 749.0924641638226,
+          "p50": 739.569,
+          "p95": 869.6122,
+          "max": 929.068
+        },
+        "completion_tokens_per_second": {
+          "n": 293,
+          "p50": 88.58021145757354
+        },
+        "by_dataset": {
+          "2026-12-04": {
+            "n": 233,
+            "valid": 233,
+            "schema_failures": 0,
+            "transport_or_empty_failures": 0,
+            "title_ru": {
+              "missing": 0,
+              "en_n": 50,
+              "missing_en": 0,
+              "ru_n": 183,
+              "ru_exact": 0.8961748633879781
+            },
+            "rationale_over_15_words": 0,
+            "direction_agreement": 0.944206008583691,
+            "exact_agreement": 0.8497854077253219,
+            "latency_ms": {
+              "mean": 736.5199699570815,
+              "p50": 723.939,
+              "p95": 849.4555999999998,
+              "max": 929.068
+            },
+            "completion_tokens_per_second": {
+              "n": 233,
+              "p50": 88.30546382444874
+            },
+            "by_dataset": {},
+            "by_kind": {
+              "signal": {
+                "reference_n": 20,
+                "predicted_n": 7,
+                "tp": 7,
+                "fp": 0,
+                "fn": 13,
+                "precision": 1.0,
+                "recall": 0.35,
+                "f1": 0.5185185185185185
+              },
+              "macro": {
+                "reference_n": 35,
+                "predicted_n": 16,
+                "tp": 15,
+                "fp": 1,
+                "fn": 20,
+                "precision": 0.9375,
+                "recall": 0.42857142857142855,
+                "f1": 0.588235294117647
+              },
+              "press_release": {
+                "reference_n": 2,
+                "predicted_n": 5,
+                "tp": 2,
+                "fp": 3,
+                "fn": 0,
+                "precision": 0.4,
+                "recall": 1.0,
+                "f1": 0.5714285714285715
+              },
+              "noise": {
+                "reference_n": 176,
+                "predicted_n": 205,
+                "tp": 174,
+                "fp": 31,
+                "fn": 2,
+                "precision": 0.848780487804878,
+                "recall": 0.9886363636363636,
+                "f1": 0.9133858267716535
+              }
+            },
+            "cohen_kappa_direction_kind": 0.536779324055666,
+            "direction_within_detected_true_signals": 1.0
+          },
+          "2026-12-06": {
+            "n": 60,
+            "valid": 60,
+            "schema_failures": 0,
+            "transport_or_empty_failures": 0,
+            "title_ru": {
+              "missing": 0,
+              "en_n": 58,
+              "missing_en": 0,
+              "ru_n": 2,
+              "ru_exact": 1.0
+            },
+            "rationale_over_15_words": 0,
+            "direction_agreement": 0.6666666666666666,
+            "exact_agreement": 0.6333333333333333,
+            "latency_ms": {
+              "mean": 797.91565,
+              "p50": 790.6,
+              "p95": 881.7944,
+              "max": 905.505
+            },
+            "completion_tokens_per_second": {
+              "n": 60,
+              "p50": 88.91869881562366
+            },
+            "by_dataset": {},
+            "by_kind": {
+              "signal": {
+                "reference_n": 46,
+                "predicted_n": 33,
+                "tp": 32,
+                "fp": 1,
+                "fn": 14,
+                "precision": 0.9696969696969697,
+                "recall": 0.6956521739130435,
+                "f1": 0.810126582278481
+              },
+              "macro": {
+                "reference_n": 7,
+                "predicted_n": 8,
+                "tp": 7,
+                "fp": 1,
+                "fn": 0,
+                "precision": 0.875,
+                "recall": 1.0,
+                "f1": 0.9333333333333333
+              },
+              "press_release": {
+                "reference_n": 0,
+                "predicted_n": 0,
+                "tp": 0,
+                "fp": 0,
+                "fn": 0,
+                "precision": null,
+                "recall": null,
+                "f1": null
+              },
+              "noise": {
+                "reference_n": 7,
+                "predicted_n": 19,
+                "tp": 5,
+                "fp": 14,
+                "fn": 2,
+                "precision": 0.2631578947368421,
+                "recall": 0.7142857142857143,
+                "f1": 0.3846153846153846
+              }
+            },
+            "cohen_kappa_direction_kind": 0.42906574394463665,
+            "direction_within_detected_true_signals": 0.875
+          }
+        },
+        "by_kind": {
+          "signal": {
+            "reference_n": 66,
+            "predicted_n": 40,
+            "tp": 39,
+            "fp": 1,
+            "fn": 27,
+            "precision": 0.975,
+            "recall": 0.5909090909090909,
+            "f1": 0.7358490566037736
+          },
+          "macro": {
+            "reference_n": 42,
+            "predicted_n": 24,
+            "tp": 22,
+            "fp": 2,
+            "fn": 20,
+            "precision": 0.9166666666666666,
+            "recall": 0.5238095238095238,
+            "f1": 0.6666666666666667
+          },
+          "press_release": {
+            "reference_n": 2,
+            "predicted_n": 5,
+            "tp": 2,
+            "fp": 3,
+            "fn": 0,
+            "precision": 0.4,
+            "recall": 1.0,
+            "f1": 0.5714285714285715
+          },
+          "noise": {
+            "reference_n": 183,
+            "predicted_n": 224,
+            "tp": 179,
+            "fp": 45,
+            "fn": 4,
+            "precision": 0.7991071428571429,
+            "recall": 0.9781420765027322,
+            "f1": 0.8796068796068797
+          }
+        },
+        "cohen_kappa_direction_kind": 0.6039225916615282,
+        "direction_within_detected_true_signals": 0.8974358974358975
+      }
+    }
+  ],
+  "paired": {
+    "exact": {
+      "first_only_correct": 25,
+      "second_only_correct": 35,
+      "mcnemar_exact_p": 0.2450608330229457
+    },
+    "direction": {
+      "first_only_correct": 16,
+      "second_only_correct": 11,
+      "mcnemar_exact_p": 0.44206833839416504
+    },
+    "reference_signal_detection": {
+      "first_only_detected": 17,
+      "second_only_detected": 2
+    }
+  }
+}
